@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Rescreen {{ candidate.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rescreen-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .candidate-card {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .current-score {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        padding: 1.5rem;
+        background: var(--light);
+        border-radius: 12px;
+        margin-bottom: 2rem;
+    }
+
+    .score-box {
+        text-align: center;
+        padding: 1rem;
+        background: white;
+        border-radius: 12px;
+        min-width: 120px;
+    }
+
+    .score-number {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .score-label {
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .info-alert {
+        background: #e0f2fe;
+        border-left: 4px solid #0284c7;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+    }
+
+    .weights-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .weight-input {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .weight-input label {
+        font-weight: 600;
+        color: var(--dark);
+    }
+
+    .weight-input input {
+        padding: 0.75rem;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        font-size: 1rem;
+    }
+
+    .weight-input input:focus {
+        outline: none;
+        border-color: var(--primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rescreen-container">
+    <!-- Back Button -->
+    <a href="{{ url_for('candidate_detail', candidate_id=candidate.id) }}" class="btn btn-outline" style="margin-bottom: 1.5rem;">
+        <i class="fas fa-arrow-left"></i> Back to Candidate Profile
+    </a>
+
+    <!-- Header -->
+    <div class="candidate-card">
+        <h1 style="margin-bottom: 1rem;">
+            <i class="fas fa-redo"></i> Rescreen Candidate
+        </h1>
+        <p style="color: #64748b; margin-bottom: 2rem;">
+            Re-evaluate <strong>{{ candidate.name }}</strong> with updated job description or criteria
+        </p>
+
+        <!-- Current Score Display -->
+        <div class="current-score">
+            <div class="score-box">
+                <div class="score-number">{{ candidate.match_score }}</div>
+                <div class="score-label">Current Score</div>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="margin-bottom: 0.5rem;">Current Status</h4>
+                <span class="badge badge-{{ 'success' if candidate.status == 'Screening Passed' else 'danger' if candidate.status == 'Screening Rejected' else 'primary' }}">
+                    {{ candidate.status.replace('_', ' ').title() }}
+                </span>
+                <p style="margin-top: 0.5rem; color: #64748b; font-size: 0.9rem;">
+                    Position: {{ candidate.position }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Info Alert -->
+        <div class="info-alert">
+            <i class="fas fa-info-circle"></i>
+            <strong>Why rescreen?</strong> Use this feature if the job requirements have changed, you want to re-evaluate with different criteria, or you need a fresh AI analysis.
+        </div>
+    </div>
+
+    <!-- Rescreen Form -->
+    <div class="candidate-card">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-clipboard-list"></i> Rescreening Criteria
+        </h3>
+
+        <form method="POST">
+            <!-- Job Description -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-briefcase"></i> Job Description *
+                </label>
+                <textarea 
+                    class="form-control" 
+                    name="job_description" 
+                    rows="8" 
+                    placeholder="Enter the updated job description, requirements, and qualifications..."
+                    required
+                >{{ candidate.resume_data.get('job_description', '') }}</textarea>
+                <small style="color: #64748b;">Provide the complete job description for accurate rescreening</small>
+            </div>
+
+            <!-- Question Type -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-question-circle"></i> Interview Question Type
+                </label>
+                <select class="form-control" name="question_type">
+                    <option value="mixed">Mixed (Technical + Behavioral)</option>
+                    <option value="technical">Technical Only</option>
+                    <option value="behavioral">Behavioral Only</option>
+                </select>
+            </div>
+
+            <!-- Screening Threshold -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-sliders-h"></i> Screening Threshold
+                </label>
+                <input 
+                    type="number" 
+                    class="form-control" 
+                    name="threshold" 
+                    value="60" 
+                    min="0" 
+                    max="100"
+                    placeholder="60"
+                />
+                <small style="color: #64748b;">Minimum score required to pass screening (default: 60)</small>
+            </div>
+
+            <!-- Custom Weights -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-balance-scale"></i> Evaluation Weights (must sum to 100%)
+                </label>
+                <div class="weights-grid">
+                    <div class="weight-input">
+                        <label>Skills</label>
+                        <input type="number" name="weight_skills" value="30" min="0" max="100" />
+                    </div>
+                    <div class="weight-input">
+                        <label>Education</label>
+                        <input type="number" name="weight_education" value="20" min="0" max="100" />
+                    </div>
+                    <div class="weight-input">
+                        <label>Experience</label>
+                        <input type="number" name="weight_experience" value="20" min="0" max="100" />
+                    </div>
+                    <div class="weight-input">
+                        <label>Achievements</label>
+                        <input type="number" name="weight_achievements" value="15" min="0" max="100" />
+                    </div>
+                    <div class="weight-input">
+                        <label>Certifications</label>
+                        <input type="number" name="weight_certifications" value="10" min="0" max="100" />
+                    </div>
+                    <div class="weight-input">
+                        <label>Cultural Fit</label>
+                        <input type="number" name="weight_cultural_fit" value="5" min="0" max="100" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="d-flex gap-2" style="margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-redo"></i> Rescreen Candidate
+                </button>
+                <a href="{{ url_for('candidate_detail', candidate_id=candidate.id) }}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Previous Screening Info -->
+    {% if candidate.resume_data %}
+    <div class="candidate-card">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-history"></i> Previous Screening Results
+        </h3>
+        
+        <div class="info-card">
+            <h4>AI Rationale</h4>
+            <p>{{ candidate.resume_data.rationale }}</p>
+        </div>
+
+        {% if candidate.resume_data.candidate_skills %}
+        <div class="info-card" style="margin-top: 1rem;">
+            <h4>Identified Skills</h4>
+            <div>
+                {% for skill in candidate.resume_data.candidate_skills %}
+                <span class="skill-tag">{{ skill }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // Validate weights sum to 100
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const weights = [
+            parseInt(document.querySelector('[name="weight_skills"]').value) || 0,
+            parseInt(document.querySelector('[name="weight_education"]').value) || 0,
+            parseInt(document.querySelector('[name="weight_experience"]').value) || 0,
+            parseInt(document.querySelector('[name="weight_achievements"]').value) || 0,
+            parseInt(document.querySelector('[name="weight_certifications"]').value) || 0,
+            parseInt(document.querySelector('[name="weight_cultural_fit"]').value) || 0
+        ];
+        
+        const sum = weights.reduce((a, b) => a + b, 0);
+        
+        if (sum !== 100) {
+            if (!confirm(`Weights sum to ${sum}% instead of 100%. Continue anyway? (Weights will be normalized)`)) {
+                e.preventDefault();
+            }
+        }
+    });
+</script>
+{% endblock %}

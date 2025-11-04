@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Manager Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #3b82f6;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .dashboard-container {
+            padding: 2rem;
+        }
+        
+        .header-section {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-icon.primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .stat-icon.success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+        .stat-icon.warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; }
+        .stat-icon.info { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; }
+        
+        .stage-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        .stage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid #f3f4f6;
+        }
+        
+        .candidate-card {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        
+        .candidate-card:hover {
+            background: #f3f4f6;
+            transform: translateX(5px);
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+        
+        .score-excellent { background: #d1fae5; color: #065f46; }
+        .score-good { background: #dbeafe; color: #1e40af; }
+        .score-average { background: #fef3c7; color: #92400e; }
+        .score-poor { background: #fee2e2; color: #991b1b; }
+        
+        .action-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .pipeline-chart {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .nav-tabs .nav-link {
+            border: none;
+            color: #6b7280;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px 8px 0 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header-section">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2"><i class="fas fa-users-cog"></i> Hiring Manager Dashboard</h1>
+                    <p class="text-muted mb-0">Complete hiring process management with real-world workflow</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary me-2">
+                        <i class="fas fa-home"></i> Home
+                    </a>
+                    <a href="{{ url_for('candidates_dashboard') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-list"></i> All Candidates
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon primary">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3 class="mb-1">{{ total }}</h3>
+                    <p class="text-muted mb-0">Total Candidates</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h3 class="mb-1">{{ screening_passed|length }}</h3>
+                    <p class="text-muted mb-0">Screening Passed</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <h3 class="mb-1">{{ interview_scheduled|length }}</h3>
+                    <p class="text-muted mb-0">Interviews Scheduled</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon info">
+                        <i class="fas fa-file-contract"></i>
+                    </div>
+                    <h3 class="mb-1">{{ offer_sent|length }}</h3>
+                    <p class="text-muted mb-0">Offers Sent</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pipeline Summary -->
+        <div class="pipeline-chart">
+            <h4 class="mb-3"><i class="fas fa-chart-line"></i> Hiring Pipeline</h4>
+            <div class="row">
+                {% for status, count in summary.items() %}
+                {% if count > 0 %}
+                <div class="col-md-3 mb-3">
+                    <div class="text-center">
+                        <h5 class="mb-1">{{ count }}</h5>
+                        <small class="text-muted">{{ status }}</small>
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 style="width: {{ (count / total * 100) if total > 0 else 0 }}%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="stage-section">
+            <h4 class="mb-3"><i class="fas fa-bolt"></i> Quick Actions</h4>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <button class="btn btn-primary-custom action-btn w-100" data-bs-toggle="modal" data-bs-target="#autoScreenModal">
+                        <i class="fas fa-robot"></i> Auto-Screen Candidates
+                    </button>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary action-btn w-100">
+                        <i class="fas fa-upload"></i> Upload New Resumes
+                    </a>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <a href="{{ url_for('candidates_dashboard') }}" class="btn btn-outline-secondary action-btn w-100">
+                        <i class="fas fa-chart-bar"></i> View Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Candidates by Stage -->
+        <ul class="nav nav-tabs mb-3" id="stageTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="screening-tab" data-bs-toggle="tab" data-bs-target="#screening" type="button">
+                    <i class="fas fa-filter"></i> Screening Passed ({{ screening_passed|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="phone-tab" data-bs-toggle="tab" data-bs-target="#phone" type="button">
+                    <i class="fas fa-phone"></i> Phone Screens ({{ phone_screen_scheduled|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="interview-tab" data-bs-toggle="tab" data-bs-target="#interview" type="button">
+                    <i class="fas fa-video"></i> Interviews ({{ interview_scheduled|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="offer-tab" data-bs-toggle="tab" data-bs-target="#offer" type="button">
+                    <i class="fas fa-file-contract"></i> Offers ({{ offer_sent|length }})
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="stageTabContent">
+            <!-- Screening Passed -->
+            <div class="tab-pane fade show active" id="screening" role="tabpanel">
+                <div class="stage-section">
+                    <div class="stage-header">
+                        <h5><i class="fas fa-check-circle text-success"></i> Candidates Passed Screening</h5>
+                        <span class="badge bg-success">{{ screening_passed|length }} candidates</span>
+                    </div>
+                    {% if screening_passed %}
+                        {% for candidate in screening_passed %}
+                        <div class="candidate-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ candidate.name }}</h6>
+                                    <small class="text-muted">{{ candidate.position }}</small>
+                                    <span class="score-badge {% if candidate.match_score >= 80 %}score-excellent{% elif candidate.match_score >= 70 %}score-good{% elif candidate.match_score >= 60 %}score-average{% else %}score-poor{% endif %} ms-2">
+                                        Score: {{ candidate.match_score }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('phone_screen_management', candidate_id=candidate.id) }}" class="btn btn-sm btn-primary me-2">
+                                        <i class="fas fa-phone"></i> Schedule Phone Screen
+                                    </a>
+                                    <a href="{{ url_for('candidate_detail', candidate_id=candidate.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">No candidates at this stage</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Phone Screens -->
+            <div class="tab-pane fade" id="phone" role="tabpanel">
+                <div class="stage-section">
+                    <div class="stage-header">
+                        <h5><i class="fas fa-phone text-primary"></i> Phone Screens Scheduled</h5>
+                        <span class="badge bg-primary">{{ phone_screen_scheduled|length }} candidates</span>
+                    </div>
+                    {% if phone_screen_scheduled %}
+                        {% for candidate in phone_screen_scheduled %}
+                        <div class="candidate-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ candidate.name }}</h6>
+                                    <small class="text-muted">{{ candidate.position }}</small>
+                                    {% if candidate.phone_screen %}
+                                    <div class="mt-1">
+                                        <small><i class="fas fa-calendar"></i> {{ candidate.phone_screen.date }} at {{ candidate.phone_screen.time }}</small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('phone_screen_management', candidate_id=candidate.id) }}" class="btn btn-sm btn-success me-2">
+                                        <i class="fas fa-check"></i> Complete Screen
+                                    </a>
+                                    <a href="{{ url_for('candidate_detail', candidate_id=candidate.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">No phone screens scheduled</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Interviews -->
+            <div class="tab-pane fade" id="interview" role="tabpanel">
+                <div class="stage-section">
+                    <div class="stage-header">
+                        <h5><i class="fas fa-video text-warning"></i> Interviews Scheduled</h5>
+                        <span class="badge bg-warning">{{ interview_scheduled|length }} candidates</span>
+                    </div>
+                    {% if interview_scheduled %}
+                        {% for candidate in interview_scheduled %}
+                        <div class="candidate-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ candidate.name }}</h6>
+                                    <small class="text-muted">{{ candidate.position }}</small>
+                                    <span class="score-badge score-good ms-2">Score: {{ candidate.match_score }}</span>
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('interview_round_management', candidate_id=candidate.id) }}" class="btn btn-sm btn-warning me-2">
+                                        <i class="fas fa-calendar-plus"></i> Manage Interviews
+                                    </a>
+                                    <a href="{{ url_for('candidate_detail', candidate_id=candidate.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">No interviews scheduled</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Offers -->
+            <div class="tab-pane fade" id="offer" role="tabpanel">
+                <div class="stage-section">
+                    <div class="stage-header">
+                        <h5><i class="fas fa-file-contract text-info"></i> Offers Sent</h5>
+                        <span class="badge bg-info">{{ offer_sent|length }} candidates</span>
+                    </div>
+                    {% if offer_sent %}
+                        {% for candidate in offer_sent %}
+                        <div class="candidate-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ candidate.name }}</h6>
+                                    <small class="text-muted">{{ candidate.position }}</small>
+                                    {% if candidate.offer_details %}
+                                    <div class="mt-1">
+                                        <small><i class="fas fa-dollar-sign"></i> {{ candidate.offer_details.salary }}</small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('offer_management', candidate_id=candidate.id) }}" class="btn btn-sm btn-info me-2">
+                                        <i class="fas fa-edit"></i> Manage Offer
+                                    </a>
+                                    <a href="{{ url_for('candidate_detail', candidate_id=candidate.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">No offers sent</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auto-Screen Modal -->
+    <div class="modal fade" id="autoScreenModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-robot"></i> Auto-Screen Candidates</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('auto_screen_candidates') }}">
+                    <div class="modal-body">
+                        <p>Automatically screen all "Applied" candidates based on their match score.</p>
+                        <div class="mb-3">
+                            <label class="form-label">Minimum Score Threshold</label>
+                            <input type="number" class="form-control" name="threshold" value="60" min="0" max="100">
+                            <small class="text-muted">Candidates scoring below this will be auto-rejected</small>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> Recommended thresholds:
+                            <ul class="mb-0 mt-2">
+                                <li>Entry level: 50-60</li>
+                                <li>Mid level: 60-70</li>
+                                <li>Senior level: 70-80</li>
+                                <li>Leadership: 80+</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Start Auto-Screening</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

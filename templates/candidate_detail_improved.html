@@ -1,0 +1,1830 @@
+{% extends "base.html" %} {% block title %}{{ candidate.name }} - Candidate
+Profile{% endblock %} {% block extra_css %}
+<style>
+  .profile-header {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .profile-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 3rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .profile-info {
+    flex: 1;
+  }
+
+  .profile-name {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .profile-meta {
+    display: flex;
+    gap: 2rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .profile-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #64748b;
+  }
+
+  .score-display {
+    text-align: center;
+    padding: 1rem;
+    background: var(--light);
+    border-radius: 12px;
+  }
+
+  .score-number {
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .score-label {
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  .tabs {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  .tab-nav {
+    display: flex;
+    border-bottom: 2px solid var(--border);
+    background: var(--light);
+  }
+
+  .tab-button {
+    flex: 1;
+    padding: 1.25rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .tab-button:hover {
+    background: white;
+    color: var(--primary);
+  }
+
+  .tab-button.active {
+    background: white;
+    color: var(--primary);
+    border-bottom: 3px solid var(--primary);
+  }
+
+  .tab-content {
+    padding: 2rem;
+    display: none;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .info-card {
+    background: var(--light);
+    padding: 1.5rem;
+    border-radius: 12px;
+    border-left: 4px solid var(--primary);
+  }
+
+  .info-card h4 {
+    margin-bottom: 1rem;
+    color: var(--dark);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .skill-tag {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    background: white;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    border-radius: 20px;
+    margin: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding-bottom: 2rem;
+  }
+
+  .timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -2.5rem;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 3px solid white;
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+
+  .timeline-date {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin-bottom: 0.5rem;
+  }
+
+  .timeline-content {
+    background: var(--light);
+    padding: 1rem;
+    border-radius: 8px;
+  }
+
+  .action-card {
+    background: var(--light);
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .action-card h4 {
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .note-item {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    border-left: 3px solid var(--info);
+  }
+
+  .note-date {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Stage Management Styles */
+  #stage-management-container .btn {
+    margin: 0.25rem;
+    font-weight: 600;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    transition: all 0.3s;
+  }
+
+  #stage-management-container .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  #stage-management-container .form-control {
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  #stage-management-container .form-control:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  }
+
+  #stage-management-container .form-label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+</style>
+{% endblock %} {% block content %}
+<!-- Back Button -->
+<a
+  href="{{ url_for('candidates_dashboard') }}"
+  class="btn btn-outline"
+  style="margin-bottom: 1.5rem"
+>
+  <i class="fas fa-arrow-left"></i> Back to Candidates
+</a>
+
+<!-- Profile Header -->
+<div class="profile-header">
+  <div class="profile-avatar">{{ candidate.name[0].upper() }}</div>
+  <div class="profile-info">
+    <h1 class="profile-name">{{ candidate.name }}</h1>
+    <div class="profile-meta">
+      <div class="profile-meta-item">
+        <i class="fas fa-briefcase"></i>
+        <span>{{ candidate.position }}</span>
+      </div>
+      <div class="profile-meta-item">
+        <i class="fas fa-envelope"></i>
+        <span>{{ candidate.email }}</span>
+      </div>
+      {% if candidate.phone %}
+      <div class="profile-meta-item">
+        <i class="fas fa-phone"></i>
+        <span>{{ candidate.phone }}</span>
+      </div>
+      {% endif %}
+      {% if candidate.location %}
+      <div class="profile-meta-item">
+        <i class="fas fa-map-marker-alt"></i>
+        <span>{{ candidate.location }}</span>
+      </div>
+      {% endif %}
+      {% if candidate.linkedin %}
+      <div class="profile-meta-item">
+        <i class="fab fa-linkedin"></i>
+        <a href="{{ candidate.linkedin }}" target="_blank" style="color: inherit;">LinkedIn</a>
+      </div>
+      {% endif %}
+      <div class="profile-meta-item">
+        <i class="fas fa-calendar"></i>
+        <span
+          >Applied: {{ candidate.timeline[0].timestamp if candidate.timeline
+          else 'N/A' }}</span
+        >
+      </div>
+    </div>
+    <div style="margin-top: 1rem">
+      <span
+        class="badge badge-{{ 'success' if candidate.status == 'Hired' else 'danger' if candidate.status == 'Rejected' else 'primary' }}"
+      >
+        {{ candidate.status.replace('_', ' ').title() }}
+      </span>
+    </div>
+  </div>
+  <div class="score-display">
+    <div class="score-number">{{ candidate.match_score }}</div>
+    <div class="score-label">Match Score</div>
+  </div>
+</div>
+
+<!-- Tabbed Content -->
+<div class="tabs">
+  <div class="tab-nav">
+    <button class="tab-button active" onclick="switchTab('overview')">
+      <i class="fas fa-user"></i> Overview
+    </button>
+    <button class="tab-button" onclick="switchTab('resume')">
+      <i class="fas fa-file-alt"></i> Resume Analysis
+    </button>
+    <button class="tab-button" onclick="switchTab('timeline')">
+      <i class="fas fa-history"></i> Timeline
+    </button>
+    <button class="tab-button" onclick="switchTab('actions')">
+      <i class="fas fa-tasks"></i> Actions
+    </button>
+    <button class="tab-button" onclick="switchTab('notes')">
+      <i class="fas fa-sticky-note"></i> Notes
+    </button>
+  </div>
+
+  <!-- Overview Tab -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="info-grid">
+      <div class="info-card">
+        <h4><i class="fas fa-star"></i> Match Score</h4>
+        <p><strong>{{ candidate.match_score }}/100</strong></p>
+        <p style="font-size: 0.9rem; color: #64748b">
+          {{ candidate.resume_data.rationale }}
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4><i class="fas fa-chart-line"></i> Status</h4>
+        <p><strong>{{ candidate.status.replace('_', ' ').title() }}</strong></p>
+        {% if candidate.timeline %}
+        <p style="font-size: 0.9rem; color: #64748b">
+          Last updated: {{ candidate.timeline[-1].timestamp }}
+        </p>
+        {% endif %}
+      </div>
+
+      <div class="info-card">
+        <h4><i class="fas fa-address-card"></i> Contact Information</h4>
+        <p><strong><i class="fas fa-envelope"></i> {{ candidate.email }}</strong></p>
+        {% if candidate.phone %}
+        <p><i class="fas fa-phone"></i> {{ candidate.phone }}</p>
+        {% endif %}
+        {% if candidate.location %}
+        <p><i class="fas fa-map-marker-alt"></i> {{ candidate.location }}</p>
+        {% endif %}
+        {% if candidate.linkedin %}
+        <p><i class="fab fa-linkedin"></i> <a href="{{ candidate.linkedin }}" target="_blank">LinkedIn Profile</a></p>
+        {% endif %}
+        <p style="font-size: 0.9rem; color: #64748b; margin-top: 0.5rem;">
+          Position: {{ candidate.position }}
+        </p>
+      </div>
+    </div>
+
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-lightbulb"></i> Key Skills</h4>
+      <div>
+        {% for skill in candidate.resume_data.candidate_skills %}
+        <span class="skill-tag">{{ skill }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if candidate.resume_data.education %}
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-graduation-cap"></i> Education</h4>
+      {% for edu in candidate.resume_data.education %}
+      <div style="margin-bottom: 1rem;">
+        <p style="margin: 0; font-weight: 600;">{{ edu.degree }}</p>
+        <p style="margin: 0; color: #64748b;">{{ edu.college }}</p>
+        {% if edu.gpa_or_notes %}
+        <p style="margin: 0; font-size: 0.9rem; color: #64748b;">{{ edu.gpa_or_notes }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if candidate.resume_data.experience_years %}
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-briefcase"></i> Experience</h4>
+      <p><strong>{{ candidate.resume_data.experience_years }} years</strong> of relevant professional experience</p>
+    </div>
+    {% endif %}
+
+    {% if candidate.resume_data.achievements %}
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-trophy"></i> Key Achievements</h4>
+      <ul style="margin: 0; padding-left: 1.5rem;">
+        {% for achievement in candidate.resume_data.achievements %}
+        <li style="margin-bottom: 0.5rem;">{{ achievement }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if candidate.resume_data.interview_questions %}
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4>
+        <i class="fas fa-question-circle"></i> Suggested Interview Questions
+      </h4>
+      <ol style="margin: 0; padding-left: 1.5rem">
+        {% for question in candidate.resume_data.interview_questions[:5] %}
+        <li style="margin-bottom: 0.5rem">{{ question }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Resume Analysis Tab -->
+  <div class="tab-content" id="tab-resume">
+    <div class="info-card">
+      <h4><i class="fas fa-file-alt"></i> Resume File</h4>
+      <p><strong>{{ candidate.filename }}</strong></p>
+    </div>
+
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-brain"></i> AI Analysis</h4>
+      <p>{{ candidate.resume_data.rationale }}</p>
+    </div>
+
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-code"></i> Skills Identified</h4>
+      <div>
+        {% for skill in candidate.resume_data.candidate_skills %}
+        <span class="skill-tag">{{ skill }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if candidate.resume_data.interview_questions %}
+    <div class="info-card" style="margin-top: 1.5rem">
+      <h4><i class="fas fa-question-circle"></i> Interview Questions</h4>
+      <ol style="margin: 0; padding-left: 1.5rem">
+        {% for question in candidate.resume_data.interview_questions %}
+        <li style="margin-bottom: 0.75rem">{{ question }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Timeline Tab -->
+  <div class="tab-content" id="tab-timeline">
+    <div class="timeline">
+      {% for event in candidate.timeline %}
+      <div class="timeline-item">
+        <div class="timeline-date">{{ event.timestamp }}</div>
+        <div class="timeline-content">
+          <strong>{{ event.status }}</strong>
+          {% if event.notes %}
+          <p style="margin: 0.5rem 0 0 0; color: #64748b">{{ event.notes }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Actions Tab -->
+  <div class="tab-content" id="tab-actions">
+    <!-- Stage Management Section -->
+    <div class="action-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+      <h4 style="color: white;"><i class="fas fa-tasks"></i> Current Stage Management</h4>
+      <div id="stage-management-container">
+        <p><i class="fas fa-spinner fa-spin"></i> Loading stage information...</p>
+      </div>
+    </div>
+
+    <!-- Rescreen Candidate -->
+    <div class="action-card">
+      <h4><i class="fas fa-redo"></i> Rescreen Candidate</h4>
+      <p style="color: #64748b; margin-bottom: 1rem;">
+        Re-evaluate this candidate with updated job description or different criteria
+      </p>
+      <a href="{{ url_for('rescreen_candidate', candidate_id=candidate.id) }}" class="btn btn-primary">
+        <i class="fas fa-redo"></i> Rescreen Now
+      </a>
+    </div>
+
+    {% if candidate.status not in ['Hired', 'Rejected'] %}
+
+    <!-- Schedule Interview -->
+    <div class="action-card">
+      <h4><i class="fas fa-calendar-check"></i> Schedule Interview</h4>
+      <form id="interview-form">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input
+            type="date"
+            class="form-control"
+            id="interview_date"
+            name="interview_date"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Time</label>
+          <input
+            type="time"
+            class="form-control"
+            id="interview_time"
+            name="interview_time"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Meeting Link</label>
+          <input
+            type="url"
+            class="form-control"
+            id="interview_link"
+            name="interview_link"
+            placeholder="https://zoom.us/..."
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Interviewer (Optional)</label>
+          <input
+            type="text"
+            class="form-control"
+            id="interviewer"
+            name="interviewer"
+            placeholder="John Doe"
+          />
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="previewInterviewEmail()"
+        >
+          <i class="fas fa-eye"></i> Preview Email
+        </button>
+      </form>
+
+      <!-- Email Preview -->
+      <div
+        id="interview-email-preview"
+        style="display: none; margin-top: 1.5rem"
+      >
+        <h5><i class="fas fa-envelope"></i> Email Preview</h5>
+        <div
+          style="
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+          "
+        >
+          <div
+            style="
+              margin-bottom: 1rem;
+              padding-bottom: 1rem;
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <strong>To:</strong> {{ candidate.email }}<br />
+            <strong>Subject:</strong> <span id="interview-subject"></span>
+          </div>
+          <div
+            id="interview-email-body"
+            style="white-space: pre-wrap; line-height: 1.6"
+          ></div>
+        </div>
+        <div class="d-flex gap-2">
+          <button
+            type="button"
+            class="btn btn-outline"
+            onclick="hideInterviewPreview()"
+          >
+            <i class="fas fa-edit"></i> Edit
+          </button>
+          <button
+            type="button"
+            class="btn btn-success"
+            onclick="sendInterviewEmail()"
+          >
+            <i class="fas fa-paper-plane"></i> Send Email
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Send Offer -->
+    <div class="action-card">
+      <h4><i class="fas fa-file-contract"></i> Send Offer</h4>
+      <form id="offer-form">
+        <div class="form-group">
+          <label class="form-label">Salary</label>
+          <input
+            type="text"
+            class="form-control"
+            id="offer_salary"
+            name="salary"
+            placeholder="$80,000 per year"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input
+            type="date"
+            class="form-control"
+            id="offer_start_date"
+            name="start_date"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Benefits (Optional)</label>
+          <textarea
+            class="form-control"
+            id="offer_benefits"
+            name="benefits"
+            rows="3"
+            placeholder="Health insurance, 401k, etc."
+          ></textarea>
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="previewOfferEmail()"
+        >
+          <i class="fas fa-eye"></i> Preview Email
+        </button>
+      </form>
+
+      <!-- Email Preview -->
+      <div id="offer-email-preview" style="display: none; margin-top: 1.5rem">
+        <h5><i class="fas fa-envelope"></i> Email Preview</h5>
+        <div
+          style="
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+          "
+        >
+          <div
+            style="
+              margin-bottom: 1rem;
+              padding-bottom: 1rem;
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <strong>To:</strong> {{ candidate.email }}<br />
+            <strong>Subject:</strong> <span id="offer-subject"></span>
+          </div>
+          <div
+            id="offer-email-body"
+            style="white-space: pre-wrap; line-height: 1.6"
+          ></div>
+        </div>
+        <div class="d-flex gap-2">
+          <button
+            type="button"
+            class="btn btn-outline"
+            onclick="hideOfferPreview()"
+          >
+            <i class="fas fa-edit"></i> Edit
+          </button>
+          <button
+            type="button"
+            class="btn btn-success"
+            onclick="sendOfferEmail()"
+          >
+            <i class="fas fa-paper-plane"></i> Send Email & Generate Offer
+            Letter
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reject Candidate -->
+    <div class="action-card">
+      <h4><i class="fas fa-times-circle"></i> Reject Candidate</h4>
+      <form id="reject-form">
+        <div class="form-group">
+          <label class="form-label">Feedback (Optional)</label>
+          <textarea
+            class="form-control"
+            id="reject_feedback"
+            name="feedback"
+            rows="3"
+            placeholder="Personalized feedback for the candidate..."
+          ></textarea>
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="previewRejectionEmail()"
+        >
+          <i class="fas fa-eye"></i> Preview Email
+        </button>
+      </form>
+
+      <!-- Email Preview -->
+      <div id="reject-email-preview" style="display: none; margin-top: 1.5rem">
+        <h5><i class="fas fa-envelope"></i> Email Preview</h5>
+        <div
+          style="
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+          "
+        >
+          <div
+            style="
+              margin-bottom: 1rem;
+              padding-bottom: 1rem;
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <strong>To:</strong> {{ candidate.email }}<br />
+            <strong>Subject:</strong> <span id="reject-subject"></span>
+          </div>
+          <div
+            id="reject-email-body"
+            style="white-space: pre-wrap; line-height: 1.6"
+          ></div>
+        </div>
+        <div class="d-flex gap-2">
+          <button
+            type="button"
+            class="btn btn-outline"
+            onclick="hideRejectPreview()"
+          >
+            <i class="fas fa-edit"></i> Edit
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            onclick="sendRejectionEmail()"
+          >
+            <i class="fas fa-paper-plane"></i> Send Rejection Email
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="alert alert-info">
+      <i class="fas fa-info-circle"></i>
+      This candidate is <strong>{{ candidate.status }}</strong>. No further
+      actions available.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Notes Tab -->
+  <div class="tab-content" id="tab-notes">
+    <div class="action-card">
+      <h4><i class="fas fa-plus-circle"></i> Add Note</h4>
+      <form
+        method="POST"
+        action="{{ url_for('add_candidate_note', candidate_id=candidate.id) }}"
+      >
+        <div class="form-group">
+          <textarea
+            class="form-control"
+            name="note"
+            rows="3"
+            placeholder="Add a note about this candidate..."
+            required
+          ></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-save"></i> Save Note
+        </button>
+      </form>
+    </div>
+
+    {% if candidate.notes %}
+    <h4 style="margin-bottom: 1rem">
+      <i class="fas fa-history"></i> Previous Notes
+    </h4>
+    {% for note in candidate.notes %}
+    <div class="note-item">
+      <div class="note-date">{{ note.timestamp }}</div>
+      <p style="margin: 0">{{ note.note }}</p>
+    </div>
+    {% endfor %} {% else %}
+    <div class="alert alert-info">
+      <i class="fas fa-info-circle"></i>
+      No notes yet. Add your first note above.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  const candidateId = "{{ candidate.id }}";
+  const candidateName = "{{ candidate.name }}";
+  const candidateEmail = "{{ candidate.email }}";
+  const candidatePosition = "{{ candidate.position }}";
+
+  // Load stage management on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    loadStageManagement();
+  });
+
+  function switchTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll(".tab-content").forEach((tab) => {
+      tab.classList.remove("active");
+    });
+    document.querySelectorAll(".tab-button").forEach((btn) => {
+      btn.classList.remove("active");
+    });
+
+    // Show selected tab
+    document.getElementById("tab-" + tabName).classList.add("active");
+    event.target.closest(".tab-button").classList.add("active");
+  }
+
+  // Interview Email Preview
+  function previewInterviewEmail() {
+    const date = document.getElementById("interview_date").value;
+    const time = document.getElementById("interview_time").value;
+    const link = document.getElementById("interview_link").value;
+    const interviewer = document.getElementById("interviewer").value;
+
+    if (!date || !time || !link) {
+      alert("Please fill in all required fields");
+      return;
+    }
+
+    // Format date
+    const dateObj = new Date(date + "T" + time);
+    const formattedDate = dateObj.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+    const formattedTime = dateObj.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    // Generate email
+    const subject = `Interview Invitation - ${candidatePosition} Position`;
+    const body = `Dear ${candidateName},
+
+We are pleased to invite you for an interview for the ${candidatePosition} position.
+
+Interview Details:
+• Date: ${formattedDate}
+• Time: ${formattedTime}
+${interviewer ? `• Interviewer: ${interviewer}\n` : ""}• Meeting Link: ${link}
+
+Please confirm your availability by replying to this email. If you need to reschedule, please let us know as soon as possible.
+
+We look forward to speaking with you!
+
+Best regards,
+Hiring Team`;
+
+    document.getElementById("interview-subject").textContent = subject;
+    document.getElementById("interview-email-body").textContent = body;
+    document.getElementById("interview-form").style.display = "none";
+    document.getElementById("interview-email-preview").style.display = "block";
+  }
+
+  function hideInterviewPreview() {
+    document.getElementById("interview-form").style.display = "block";
+    document.getElementById("interview-email-preview").style.display = "none";
+  }
+
+  function sendInterviewEmail() {
+    const formData = new FormData();
+    formData.append(
+      "interview_date",
+      document.getElementById("interview_date").value
+    );
+    formData.append(
+      "interview_time",
+      document.getElementById("interview_time").value
+    );
+    formData.append(
+      "interview_link",
+      document.getElementById("interview_link").value
+    );
+    formData.append(
+      "interviewer",
+      document.getElementById("interviewer").value
+    );
+
+    fetch(`/schedule_interview/${candidateId}`, {
+      method: "POST",
+      body: formData,
+    }).then((response) => {
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert("Error sending email. Please try again.");
+      }
+    });
+  }
+
+  // Offer Email Preview
+  function previewOfferEmail() {
+    const salary = document.getElementById("offer_salary").value;
+    const startDate = document.getElementById("offer_start_date").value;
+    const benefits = document.getElementById("offer_benefits").value;
+
+    if (!salary || !startDate) {
+      alert("Please fill in all required fields");
+      return;
+    }
+
+    const dateObj = new Date(startDate);
+    const formattedDate = dateObj.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    const subject = `Job Offer - ${candidatePosition} Position`;
+    const body = `Dear ${candidateName},
+
+Congratulations! We are delighted to offer you the position of ${candidatePosition}.
+
+Offer Details:
+• Position: ${candidatePosition}
+• Salary: ${salary}
+• Start Date: ${formattedDate}
+${benefits ? `• Benefits: ${benefits}\n` : ""}
+Please find the detailed offer letter attached to this email.
+
+To accept this offer, please reply to this email with your confirmation. If you have any questions or would like to discuss any aspect of the offer, please don't hesitate to reach out.
+
+We are excited about the possibility of you joining our team!
+
+Best regards,
+Hiring Team`;
+
+    document.getElementById("offer-subject").textContent = subject;
+    document.getElementById("offer-email-body").textContent = body;
+    document.getElementById("offer-form").style.display = "none";
+    document.getElementById("offer-email-preview").style.display = "block";
+  }
+
+  function hideOfferPreview() {
+    document.getElementById("offer-form").style.display = "block";
+    document.getElementById("offer-email-preview").style.display = "none";
+  }
+
+  function sendOfferEmail() {
+    const formData = new FormData();
+    formData.append("salary", document.getElementById("offer_salary").value);
+    formData.append(
+      "start_date",
+      document.getElementById("offer_start_date").value
+    );
+    formData.append(
+      "benefits",
+      document.getElementById("offer_benefits").value
+    );
+
+    fetch(`/send_offer/${candidateId}`, {
+      method: "POST",
+      body: formData,
+    }).then((response) => {
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert("Error sending offer. Please try again.");
+      }
+    });
+  }
+
+  // Rejection Email Preview
+  function previewRejectionEmail() {
+    const feedback = document.getElementById("reject_feedback").value;
+
+    const subject = `Application Update - ${candidatePosition} Position`;
+    const body = `Dear ${candidateName},
+
+Thank you for your interest in the ${candidatePosition} position and for taking the time to interview with us.
+
+After careful consideration, we have decided to move forward with other candidates whose qualifications more closely match our current needs.
+
+${feedback ? `\nFeedback:\n${feedback}\n` : ""}
+We appreciate your interest in our company and wish you the best in your job search.
+
+Best regards,
+Hiring Team`;
+
+    document.getElementById("reject-subject").textContent = subject;
+    document.getElementById("reject-email-body").textContent = body;
+    document.getElementById("reject-form").style.display = "none";
+    document.getElementById("reject-email-preview").style.display = "block";
+  }
+
+  function hideRejectPreview() {
+    document.getElementById("reject-form").style.display = "block";
+    document.getElementById("reject-email-preview").style.display = "none";
+  }
+
+  function sendRejectionEmail() {
+    if (
+      !confirm(
+        "Are you sure you want to reject this candidate and send the rejection email?"
+      )
+    ) {
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append(
+      "feedback",
+      document.getElementById("reject_feedback").value
+    );
+
+    fetch(`/reject_candidate/${candidateId}`, {
+      method: "POST",
+      body: formData,
+    }).then((response) => {
+      if (response.ok) {
+        window.location.href = "/candidates";
+      } else {
+        alert("Error sending rejection. Please try again.");
+      }
+    });
+  }
+
+  // Stage Management Functions
+  function loadStageManagement() {
+    fetch(`/stage/info/${candidateId}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          renderStageManagement(data.stage_info, data.candidate);
+        } else {
+          document.getElementById('stage-management-container').innerHTML = 
+            `<p style="color: #ffcccc;"><i class="fas fa-exclamation-triangle"></i> ${data.message}</p>`;
+        }
+      })
+      .catch(error => {
+        document.getElementById('stage-management-container').innerHTML = 
+          `<p style="color: #ffcccc;"><i class="fas fa-exclamation-triangle"></i> Error loading stage info</p>`;
+      });
+  }
+
+  function renderStageManagement(stageInfo, candidate) {
+    const container = document.getElementById('stage-management-container');
+    
+    // Check if candidate is in terminal state
+    if (['Hired', 'Rejected', 'Withdrawn'].includes(candidate.status)) {
+      container.innerHTML = `
+        <div style="background: rgba(255,255,255,0.2); padding: 1rem; border-radius: 8px;">
+          <p style="margin: 0; color: white;">
+            <i class="fas fa-check-circle"></i> 
+            <strong>Status:</strong> ${candidate.status} - No further actions needed
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    let html = `
+      <div style="background: rgba(255,255,255,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+        <p style="margin: 0 0 0.5rem 0; color: white;">
+          <strong>Current Stage:</strong> ${stageInfo.stage_name}
+        </p>
+        <p style="margin: 0; color: white; font-size: 0.9rem;">
+          <strong>Status:</strong> ${stageInfo.current_status}
+        </p>
+      </div>
+
+      <!-- AI Assistance Section -->
+      <div id="ai-assistance" style="background: rgba(255,255,255,0.15); padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem;">
+        <h5 style="color: white; margin-bottom: 1rem;">
+          <i class="fas fa-robot"></i> AI Assistant
+        </h5>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          ${generateAIButtons(stageInfo, candidate)}
+        </div>
+        <div id="ai-insights" style="display: none; background: rgba(255,255,255,0.2); padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+          <!-- AI insights will appear here -->
+        </div>
+      </div>
+
+      <div id="stage-response-form" style="background: rgba(255,255,255,0.15); padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem;">
+        <h5 style="color: white; margin-bottom: 1rem;">
+          <i class="fas fa-edit"></i> Fill Stage Response
+        </h5>
+        ${generateResponseFields(stageInfo, candidate)}
+      </div>
+
+      <div style="background: rgba(255,255,255,0.15); padding: 1.5rem; border-radius: 8px;">
+        <h5 style="color: white; margin-bottom: 1rem;">
+          <i class="fas fa-arrow-right"></i> Next Actions
+        </h5>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          ${generateNextStageButtons(stageInfo)}
+          ${stageInfo.can_reject ? `
+            <button class="btn btn-danger" onclick="rejectAtStage()" style="background: #dc3545;">
+              <i class="fas fa-times-circle"></i> Reject Candidate
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  function generateResponseFields(stageInfo, candidate) {
+    const fields = stageInfo.response_fields || [];
+    let html = '';
+
+    fields.forEach(field => {
+      const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      
+      if (field.includes('notes') || field.includes('feedback')) {
+        html += `
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" style="color: white; font-weight: 600;">${fieldName}</label>
+            <textarea 
+              class="form-control" 
+              id="field_${field}" 
+              rows="3" 
+              placeholder="Enter ${fieldName.toLowerCase()}..."
+              style="background: white; color: #333;"
+            ></textarea>
+          </div>
+        `;
+      } else if (field.includes('date')) {
+        html += `
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" style="color: white; font-weight: 600;">${fieldName}</label>
+            <input 
+              type="date" 
+              class="form-control" 
+              id="field_${field}"
+              style="background: white; color: #333;"
+            />
+          </div>
+        `;
+      } else if (field.includes('time')) {
+        html += `
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" style="color: white; font-weight: 600;">${fieldName}</label>
+            <input 
+              type="time" 
+              class="form-control" 
+              id="field_${field}"
+              style="background: white; color: #333;"
+            />
+          </div>
+        `;
+      } else if (field.includes('rating') || field.includes('score')) {
+        html += `
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" style="color: white; font-weight: 600;">${fieldName} (0-10)</label>
+            <input 
+              type="number" 
+              class="form-control" 
+              id="field_${field}" 
+              min="0" 
+              max="10"
+              placeholder="Enter rating..."
+              style="background: white; color: #333;"
+            />
+          </div>
+        `;
+      } else if (field.includes('decision') || field.includes('outcome')) {
+        html += `
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" style="color: white; font-weight: 600;">${fieldName}</label>
+            <select class="form-control" id="field_${field}" style="background: white; color: #333;">
+              <option value="">Select ${fieldName.toLowerCase()}...</option>
+              <option value="proceed">Proceed to Next Stage</option>
+              <option value="hold">Put On Hold</option>
+              <option value="reject">Reject</option>
+            </select>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label" style="color: white; font-weight: 600;">${fieldName}</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              id="field_${field}" 
+              placeholder="Enter ${fieldName.toLowerCase()}..."
+              style="background: white; color: #333;"
+            />
+          </div>
+        `;
+      }
+    });
+
+    if (html === '') {
+      html = '<p style="color: white; margin: 0;">No response fields required for this stage.</p>';
+    }
+
+    return html;
+  }
+
+  function generateAIButtons(stageInfo, candidate) {
+    const status = stageInfo.current_status;
+    let html = '';
+
+    // AI buttons based on current stage
+    if (status.includes('Applied') || status.includes('Resume Review')) {
+      html += `
+        <button class="btn" onclick="getAIScreeningRecommendation()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-brain"></i> AI Screening Analysis
+        </button>
+      `;
+    }
+    
+    if (status.includes('Screening Passed') || status.includes('Phone Screen')) {
+      html += `
+        <button class="btn" onclick="getAIPhoneScreenQuestions()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-question-circle"></i> AI Phone Screen Questions
+        </button>
+      `;
+    }
+    
+    if (status.includes('Phone Screen Completed')) {
+      html += `
+        <button class="btn" onclick="getAIPhoneScreenAnalysis()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-chart-line"></i> AI Phone Screen Analysis
+        </button>
+      `;
+    }
+    
+    if (status.includes('Assessment')) {
+      html += `
+        <button class="btn" onclick="getAIAssessmentDesign()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-clipboard-list"></i> AI Assessment Design
+        </button>
+      `;
+      if (status.includes('Completed')) {
+        html += `
+          <button class="btn" onclick="getAIAssessmentEvaluation()" 
+                  style="background: #fbbf24; color: #1f2937;">
+            <i class="fas fa-check-double"></i> AI Evaluation
+          </button>
+        `;
+      }
+    }
+    
+    if (status.includes('Interview')) {
+      html += `
+        <button class="btn" onclick="getAIInterviewQuestions()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-comments"></i> AI Interview Questions
+        </button>
+      `;
+      if (status.includes('Completed')) {
+        html += `
+          <button class="btn" onclick="getAIInterviewEvaluation()" 
+                  style="background: #fbbf24; color: #1f2937;">
+            <i class="fas fa-star"></i> AI Interview Analysis
+          </button>
+        `;
+      }
+    }
+    
+    if (status.includes('Reference Check')) {
+      html += `
+        <button class="btn" onclick="getAIReferenceQuestions()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-user-check"></i> AI Reference Questions
+        </button>
+      `;
+    }
+    
+    if (status.includes('Offer')) {
+      html += `
+        <button class="btn" onclick="getAIOfferRecommendation()" 
+                style="background: #fbbf24; color: #1f2937;">
+          <i class="fas fa-dollar-sign"></i> AI Offer Recommendation
+        </button>
+      `;
+      if (status.includes('Negotiating')) {
+        html += `
+          <button class="btn" onclick="getAINegotiationStrategy()" 
+                  style="background: #fbbf24; color: #1f2937;">
+            <i class="fas fa-handshake"></i> AI Negotiation Strategy
+          </button>
+        `;
+      }
+    }
+
+    return html || '<p style="color: white; margin: 0;">No AI assistance available for this stage.</p>';
+  }
+
+  function generateNextStageButtons(stageInfo) {
+    const nextStages = stageInfo.next_stages || [];
+    let html = '';
+
+    nextStages.forEach(stage => {
+      const stageName = stage.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      const buttonClass = stage.includes('Rejected') || stage.includes('Failed') || stage.includes('Declined') 
+        ? 'btn-danger' 
+        : 'btn-success';
+      
+      html += `
+        <button 
+          class="btn ${buttonClass}" 
+          onclick="moveToStage('${stage}')"
+          style="background: ${buttonClass === 'btn-danger' ? '#dc3545' : '#28a745'}; color: white;"
+        >
+          <i class="fas fa-arrow-right"></i> ${stageName}
+        </button>
+      `;
+    });
+
+    return html;
+  }
+
+  function collectResponseData() {
+    const responseData = {};
+    const inputs = document.querySelectorAll('#stage-response-form input, #stage-response-form textarea, #stage-response-form select');
+    
+    inputs.forEach(input => {
+      if (input.id.startsWith('field_')) {
+        const fieldName = input.id.replace('field_', '');
+        if (input.value) {
+          responseData[fieldName] = input.value;
+        }
+      }
+    });
+
+    return responseData;
+  }
+
+  function moveToStage(nextStatus) {
+    const responseData = collectResponseData();
+    const notes = `Moved to ${nextStatus}`;
+
+    if (!confirm(`Are you sure you want to move this candidate to "${nextStatus}"?`)) {
+      return;
+    }
+
+    fetch(`/stage/move_next/${candidateId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        next_status: nextStatus,
+        notes: notes,
+        response_data: responseData
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        alert('Stage updated successfully!');
+        window.location.reload();
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      alert('Error moving to next stage');
+      console.error(error);
+    });
+  }
+
+  function rejectAtStage() {
+    const reason = prompt('Enter rejection reason:');
+    if (!reason) return;
+
+    const feedback = prompt('Enter feedback for candidate (optional):');
+    const sendEmail = confirm('Send rejection email to candidate?');
+
+    fetch(`/stage/reject/${candidateId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        reason: reason,
+        feedback: feedback || '',
+        send_email: sendEmail
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        alert('Candidate rejected successfully');
+        window.location.href = '/candidates';
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      alert('Error rejecting candidate');
+      console.error(error);
+    });
+  }
+
+  // ============ AI ASSISTANCE FUNCTIONS ============
+
+  function showAIInsights(title, content) {
+    const container = document.getElementById('ai-insights');
+    container.style.display = 'block';
+    container.innerHTML = `
+      <h6 style="color: white; margin-bottom: 0.75rem;">
+        <i class="fas fa-robot"></i> ${title}
+      </h6>
+      <div style="color: white; font-size: 0.9rem;">
+        ${content}
+      </div>
+    `;
+    container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function getAIScreeningRecommendation() {
+    const jobDesc = prompt('Enter job description (or leave empty to use position requirements):');
+    
+    showAIInsights('AI Screening Analysis', '<p><i class="fas fa-spinner fa-spin"></i> Analyzing candidate...</p>');
+    
+    fetch(`/ai/stage/screening_recommendation/${candidateId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_description: jobDesc || '' })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const rec = data.recommendation;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Decision:</strong> ${rec.decision} (${rec.confidence}% confidence)<br>
+            <strong>Suggested Next Step:</strong> ${rec.suggested_next_step}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Rationale:</strong> ${rec.rationale}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Strengths:</strong> ${rec.key_strengths.join(', ')}
+          </div>
+          ${rec.key_concerns.length > 0 ? `
+            <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+              <strong>Concerns:</strong> ${rec.key_concerns.join(', ')}
+            </div>
+          ` : ''}
+        `;
+        showAIInsights('AI Screening Recommendation', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to get AI recommendation</p>'));
+  }
+
+  function getAIPhoneScreenQuestions() {
+    showAIInsights('AI Phone Screen Questions', '<p><i class="fas fa-spinner fa-spin"></i> Generating questions...</p>');
+    
+    fetch(`/ai/stage/phone_screen_questions/${candidateId}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const questions = data.questions;
+        const content = questions.map((q, i) => `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>${i + 1}. ${q.question}</strong><br>
+            <em style="font-size: 0.85rem;">Purpose: ${q.purpose}</em>
+          </div>
+        `).join('');
+        showAIInsights('AI Phone Screen Questions', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to generate questions</p>'));
+  }
+
+  function getAIPhoneScreenAnalysis() {
+    const notes = document.getElementById('field_phone_screen_notes')?.value || 
+                  prompt('Enter phone screen notes:');
+    
+    if (!notes) return;
+    
+    showAIInsights('AI Phone Screen Analysis', '<p><i class="fas fa-spinner fa-spin"></i> Analyzing phone screen...</p>');
+    
+    fetch(`/ai/stage/phone_screen_analysis/${candidateId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: notes })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const analysis = data.analysis;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Recommendation:</strong> ${analysis.recommendation} (${analysis.confidence}% confidence)
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Ratings:</strong><br>
+            Communication: ${analysis.communication_rating}/10<br>
+            Technical Fit: ${analysis.technical_fit_rating}/10<br>
+            Motivation: ${analysis.motivation_rating}/10
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Key Insights:</strong> ${analysis.key_insights.join(', ')}
+          </div>
+          ${analysis.red_flags.length > 0 ? `
+            <div style="background: rgba(255,100,100,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+              <strong>⚠️ Red Flags:</strong> ${analysis.red_flags.join(', ')}
+            </div>
+          ` : ''}
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+            <strong>Summary:</strong> ${analysis.summary}
+          </div>
+        `;
+        showAIInsights('AI Phone Screen Analysis', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to analyze phone screen</p>'));
+  }
+
+  function getAIAssessmentDesign() {
+    showAIInsights('AI Assessment Design', '<p><i class="fas fa-spinner fa-spin"></i> Designing assessment...</p>');
+    
+    fetch(`/ai/stage/assessment_design/${candidateId}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const assessment = data.assessment;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Type:</strong> ${assessment.assessment_type}<br>
+            <strong>Difficulty:</strong> ${assessment.difficulty_level}<br>
+            <strong>Time:</strong> ${assessment.estimated_time}<br>
+            <strong>Passing Score:</strong> ${assessment.passing_score}%
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Topics to Cover:</strong> ${assessment.topics_to_cover.join(', ')}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Suggested Problems:</strong><br>
+            ${assessment.suggested_problems.map(p => `• ${p.title}: ${p.description}`).join('<br>')}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+            <strong>Platform:</strong> ${assessment.platform_recommendation}
+          </div>
+        `;
+        showAIInsights('AI Assessment Design', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to design assessment</p>'));
+  }
+
+  function getAIAssessmentEvaluation() {
+    const score = document.getElementById('field_assessment_score')?.value || 
+                  prompt('Enter assessment score (0-100):');
+    const notes = document.getElementById('field_assessment_notes')?.value || 
+                  prompt('Enter assessment notes:');
+    
+    if (!score) return;
+    
+    showAIInsights('AI Assessment Evaluation', '<p><i class="fas fa-spinner fa-spin"></i> Evaluating assessment...</p>');
+    
+    fetch(`/ai/stage/assessment_evaluation/${candidateId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ score: parseInt(score), notes: notes || '' })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const eval = data.evaluation;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Result:</strong> ${eval.pass_fail}<br>
+            <strong>Performance:</strong> ${eval.performance_level}<br>
+            <strong>Recommendation:</strong> ${eval.recommendation}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Strengths:</strong> ${eval.strengths_demonstrated.join(', ')}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Weaknesses:</strong> ${eval.weaknesses_identified.join(', ')}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+            <strong>Interview Focus Areas:</strong> ${eval.interview_focus_areas.join(', ')}
+          </div>
+        `;
+        showAIInsights('AI Assessment Evaluation', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to evaluate assessment</p>'));
+  }
+
+  function getAIInterviewQuestions() {
+    const roundType = prompt('Enter round type (first_round/second_round/final_round):', 'first_round');
+    
+    showAIInsights('AI Interview Questions', '<p><i class="fas fa-spinner fa-spin"></i> Generating questions...</p>');
+    
+    fetch(`/ai/stage/interview_questions/${candidateId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ round_type: roundType })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const questions = data.questions;
+        const content = questions.map((q, i) => `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>${i + 1}. ${q.question}</strong><br>
+            <em style="font-size: 0.85rem;">Type: ${q.type} | Difficulty: ${q.difficulty}</em><br>
+            <small style="font-size: 0.8rem;">Expected: ${q.expected_answer_points.join(', ')}</small>
+          </div>
+        `).join('');
+        showAIInsights('AI Interview Questions', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to generate questions</p>'));
+  }
+
+  function getAIInterviewEvaluation() {
+    const feedback = document.getElementById('field_interview_feedback')?.value || 
+                     prompt('Enter interview feedback:');
+    const rating = document.getElementById('field_interview_rating')?.value || 
+                   prompt('Enter rating (1-10):', '7');
+    
+    if (!feedback) return;
+    
+    showAIInsights('AI Interview Evaluation', '<p><i class="fas fa-spinner fa-spin"></i> Analyzing interview...</p>');
+    
+    fetch(`/ai/stage/interview_evaluation/${candidateId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedback: feedback, rating: parseInt(rating) })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const eval = data.evaluation;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Assessment:</strong> ${eval.overall_assessment}<br>
+            <strong>Recommendation:</strong> ${eval.recommendation}<br>
+            <strong>Suggested Level:</strong> ${eval.suggested_role_level}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Scores:</strong><br>
+            Technical: ${eval.technical_score}/10<br>
+            Communication: ${eval.communication_score}/10<br>
+            Problem Solving: ${eval.problem_solving_score}/10<br>
+            Cultural Fit: ${eval.cultural_fit_score}/10
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Strengths:</strong> ${eval.strengths.join(', ')}
+          </div>
+          ${eval.concerns.length > 0 ? `
+            <div style="background: rgba(255,100,100,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+              <strong>Concerns:</strong> ${eval.concerns.join(', ')}
+            </div>
+          ` : ''}
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+            <strong>Key Insights:</strong> ${eval.key_insights}
+          </div>
+        `;
+        showAIInsights('AI Interview Evaluation', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to evaluate interview</p>'));
+  }
+
+  function getAIReferenceQuestions() {
+    showAIInsights('AI Reference Questions', '<p><i class="fas fa-spinner fa-spin"></i> Generating questions...</p>');
+    
+    fetch(`/ai/stage/reference_questions/${candidateId}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const questions = data.questions;
+        const content = questions.map((q, i) => `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>${i + 1}. ${q.question}</strong><br>
+            <em style="font-size: 0.85rem;">Purpose: ${q.purpose}</em>
+          </div>
+        `).join('');
+        showAIInsights('AI Reference Check Questions', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to generate questions</p>'));
+  }
+
+  function getAIOfferRecommendation() {
+    showAIInsights('AI Offer Recommendation', '<p><i class="fas fa-spinner fa-spin"></i> Calculating offer...</p>');
+    
+    fetch(`/ai/stage/offer_recommendation/${candidateId}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const rec = data.recommendation;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Recommended Salary:</strong> $${rec.recommended_salary.toLocaleString()}<br>
+            <strong>Range:</strong> $${rec.salary_range.min.toLocaleString()} - $${rec.salary_range.max.toLocaleString()}<br>
+            <strong>Sign-on Bonus:</strong> $${rec.sign_on_bonus.toLocaleString()}<br>
+            <strong>Equity:</strong> ${rec.equity_recommendation}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Rationale:</strong> ${rec.rationale}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Benefits Highlights:</strong> ${rec.benefits_highlights.join(', ')}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Competitive Analysis:</strong> ${rec.competitive_analysis}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+            <strong>Negotiation Room:</strong> ${rec.negotiation_room}<br>
+            <strong>Retention Risk:</strong> ${rec.retention_risk}
+          </div>
+        `;
+        showAIInsights('AI Offer Recommendation', content);
+        
+        // Auto-fill form if fields exist
+        if (document.getElementById('offer_salary')) {
+          document.getElementById('offer_salary').value = `$${rec.recommended_salary.toLocaleString()} per year`;
+        }
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to generate offer recommendation</p>'));
+  }
+
+  function getAINegotiationStrategy() {
+    const counter = prompt('Enter candidate\'s counter-offer or concerns:');
+    
+    if (!counter) return;
+    
+    showAIInsights('AI Negotiation Strategy', '<p><i class="fas fa-spinner fa-spin"></i> Analyzing negotiation...</p>');
+    
+    fetch(`/ai/stage/negotiation_strategy/${candidateId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ counter_offer: counter })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const strategy = data.strategy;
+        const content = `
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Recommendation:</strong> ${strategy.recommendation}<br>
+            <strong>Counter Offer:</strong> $${strategy.counter_offer_amount.toLocaleString()}<br>
+            <strong>Risk Assessment:</strong> ${strategy.risk_assessment}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Suggested Response:</strong> ${strategy.suggested_response}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Non-Monetary Options:</strong> ${strategy.non_monetary_options.join(', ')}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
+            <strong>Market Justification:</strong> ${strategy.market_justification}
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 8px;">
+            <strong>Talking Points:</strong><br>
+            ${strategy.talking_points.map(p => `• ${p}`).join('<br>')}
+          </div>
+        `;
+        showAIInsights('AI Negotiation Strategy', content);
+      } else {
+        showAIInsights('Error', `<p>${data.message}</p>`);
+      }
+    })
+    .catch(error => showAIInsights('Error', '<p>Failed to generate negotiation strategy</p>'));
+  }
+</script>
+{% endblock %}

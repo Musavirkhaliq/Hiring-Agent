@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offer Management - {{ candidate.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container-custom {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .card-custom {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-custom">
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-file-contract"></i> Offer Management</h2>
+                <a href="{{ url_for('hiring_manager_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="alert alert-info">
+                <h5 class="mb-2">{{ candidate.name }}</h5>
+                <p class="mb-0"><strong>Position:</strong> {{ candidate.position }} | <strong>Score:</strong> {{ candidate.match_score }}/100</p>
+            </div>
+
+            {% if candidate.offer_details and candidate.offer_details.salary %}
+            <div class="alert alert-success">
+                <h6><i class="fas fa-check-circle"></i> Offer Details</h6>
+                <p class="mb-1"><strong>Salary:</strong> {{ candidate.offer_details.salary }}</p>
+                <p class="mb-1"><strong>Start Date:</strong> {{ candidate.offer_details.start_date }}</p>
+                {% if candidate.offer_details.benefits %}
+                <p class="mb-1"><strong>Benefits:</strong> {{ candidate.offer_details.benefits }}</p>
+                {% endif %}
+                {% if candidate.offer_details.equity %}
+                <p class="mb-1"><strong>Equity:</strong> {{ candidate.offer_details.equity }}</p>
+                {% endif %}
+                {% if candidate.offer_details.response %}
+                <p class="mb-0"><strong>Response:</strong> 
+                    <span class="badge {% if candidate.offer_details.response == 'accepted' %}bg-success{% elif candidate.offer_details.response == 'declined' %}bg-danger{% else %}bg-warning{% endif %}">
+                        {{ candidate.offer_details.response.title() }}
+                    </span>
+                </p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <ul class="nav nav-tabs mb-3">
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#approve">
+                        <i class="fas fa-check-circle"></i> Approve & Send Offer
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#response">
+                        <i class="fas fa-reply"></i> Record Response
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Approve Offer -->
+                <div class="tab-pane fade show active" id="approve">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="approve">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Salary</label>
+                            <input type="text" class="form-control" name="salary" placeholder="e.g., $120,000 per year" required>
+                            <small class="text-muted">Include currency and frequency (per year/month)</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="text" class="form-control" name="start_date" placeholder="e.g., March 1, 2025" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Benefits Summary</label>
+                            <textarea class="form-control" name="benefits" rows="3" placeholder="e.g., Health, dental, vision, 401k match, unlimited PTO"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Equity/Stock Options (optional)</label>
+                            <input type="text" class="form-control" name="equity" placeholder="e.g., 0.1% stock options, 4-year vest">
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="send_now" value="yes" id="sendNow">
+                                <label class="form-check-label" for="sendNow">
+                                    Generate and send offer letter immediately
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-check"></i> Approve Offer
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Record Response -->
+                <div class="tab-pane fade" id="response">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="record_response">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Candidate Response</label>
+                            <select class="form-select" name="response" required>
+                                <option value="">Select response...</option>
+                                <option value="accepted">✅ Accepted</option>
+                                <option value="declined">❌ Declined</option>
+                                <option value="negotiating">💬 Negotiating</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" name="notes" rows="4" placeholder="Additional details about the response..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-save"></i> Record Response
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Offer Tips -->
+        <div class="card-custom">
+            <h5><i class="fas fa-lightbulb"></i> Offer Best Practices</h5>
+            <ul class="mb-0">
+                <li><strong>Be Competitive:</strong> Research market rates for the role and location</li>
+                <li><strong>Be Clear:</strong> Include all compensation components (salary, bonus, equity)</li>
+                <li><strong>Be Timely:</strong> Send offers within 24-48 hours of final decision</li>
+                <li><strong>Be Flexible:</strong> Be prepared to negotiate within reasonable bounds</li>
+                <li><strong>Set Deadline:</strong> Give candidates 3-7 days to respond</li>
+                <li><strong>Stay Connected:</strong> Follow up if no response after a few days</li>
+            </ul>
+        </div>
+
+        <!-- Salary Suggestion -->
+        <div class="card-custom" style="background: #f0f9ff;">
+            <h6><i class="fas fa-robot"></i> Need Salary Guidance?</h6>
+            <p class="mb-2">Use our AI-powered salary suggestion tool to get market-competitive recommendations.</p>
+            <a href="{{ url_for('ai_suggest_salary', candidate_id=candidate.id) }}" class="btn btn-sm btn-info" target="_blank">
+                <i class="fas fa-dollar-sign"></i> Get AI Salary Suggestion
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ candidate.name }} - Candidate Details</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='candidate_detail_style.css') }}">
+
+</head>
+<body>
+    <div class="detail-container">
+        <a href="{{ url_for('candidates_dashboard') }}" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+
+        <div class="candidate-header">
+            <h1><i class="fas fa-user-circle"></i> {{ candidate.name }}</h1>
+            <p><i class="fas fa-briefcase"></i> {{ candidate.position }}</p>
+            <div class="score-large"><i class="fas fa-star"></i> {{ candidate.match_score }}/100</div>
+            <p><i class="fas fa-envelope"></i> {{ candidate.email }}</p>
+        </div>
+
+        <div class="grid-2">
+            <div>
+                <div class="card">
+                    <h2><i class="fas fa-file-alt"></i> Resume Analysis</h2>
+                    <p><strong>Rationale:</strong> {{ candidate.resume_data.rationale }}</p>
+                    
+                    <h3>Skills</h3>
+                    <div class="skills-list">
+                        {% for skill in candidate.resume_data.candidate_skills %}
+                        <span class="skill-tag">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+
+                    {% if candidate.resume_data.interview_questions %}
+                    <h3 style="margin-top: 20px;">Interview Questions</h3>
+                    <ol class="questions-list">
+                        {% for question in candidate.resume_data.interview_questions %}
+                        <li>{{ question }}</li>
+                        {% endfor %}
+                    </ol>
+                    {% endif %}
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h2><i class="fas fa-sticky-note"></i> Notes</h2>
+                    <form method="POST" action="{{ url_for('add_candidate_note', candidate_id=candidate.id) }}">
+                        <div class="form-group">
+                            <textarea name="note" rows="3" placeholder="Add a note about this candidate..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Note</button>
+                    </form>
+
+                    {% if candidate.notes %}
+                    <div style="margin-top: 20px;">
+                        {% for note in candidate.notes %}
+                        <div class="note-item">
+                            <small><i class="fas fa-clock"></i> {{ note.timestamp }}</small>
+                            <p>{{ note.note }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2><i class="fas fa-history"></i> Timeline</h2>
+                    <div class="timeline">
+                        {% for event in candidate.timeline %}
+                        <div class="timeline-item">
+                            <strong>{{ event.status }}</strong>
+                            <p style="margin: 5px 0; font-size: 0.9em; color: #666;">{{ event.timestamp }}</p>
+                            {% if event.notes %}
+                            <p style="margin: 5px 0; font-size: 0.9em;">{{ event.notes }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+                    
+                    {% if candidate.status not in ['Hired', 'Rejected'] %}
+                    <div class="action-section">
+                        <h3><i class="fas fa-calendar-check"></i> Schedule Interview</h3>
+                        <form method="POST" action="{{ url_for('schedule_interview', candidate_id=candidate.id) }}">
+                            <div class="form-group">
+                                <label><i class="fas fa-calendar"></i> Date</label>
+                                <input type="text" name="interview_date" placeholder="January 15, 2025" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-clock"></i> Time</label>
+                                <input type="text" name="interview_time" placeholder="2:00 PM EST" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-link"></i> Link</label>
+                                <input type="text" name="interview_link" placeholder="Zoom/Meet URL" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-user-tie"></i> Interviewer</label>
+                                <input type="text" name="interviewer" placeholder="Optional">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane"></i> Schedule & Send Invite
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="action-section">
+                        <h3><i class="fas fa-file-contract"></i> Send Offer</h3>
+                        <form method="POST" action="{{ url_for('send_offer', candidate_id=candidate.id) }}">
+                            <div class="form-group">
+                                <label><i class="fas fa-dollar-sign"></i> Salary</label>
+                                <input type="text" name="salary" placeholder="$80,000 per year" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-calendar-day"></i> Start Date</label>
+                                <input type="text" name="start_date" placeholder="February 1, 2025" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-gift"></i> Benefits</label>
+                                <textarea name="benefits" rows="3" placeholder="Health insurance, 401k, etc."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check-circle"></i> Generate & Send Offer
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="action-section">
+                        <h3><i class="fas fa-times-circle"></i> Reject Candidate</h3>
+                        <form method="POST" action="{{ url_for('reject_candidate', candidate_id=candidate.id) }}" 
+                              onsubmit="return confirm('Are you sure you want to reject this candidate?');">
+                            <div class="form-group">
+                                <label><i class="fas fa-comment"></i> Feedback (Optional)</label>
+                                <textarea name="feedback" rows="3" placeholder="Personalized feedback for the candidate..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-ban"></i> Send Rejection
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="final-status">
+                        <i class="fas fa-info-circle" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                        <p>This candidate is <strong>{{ candidate.status }}</strong></p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

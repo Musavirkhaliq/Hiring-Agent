@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Hiring Assistant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .ai-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .ai-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .ai-feature {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .feature-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .btn-ai {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-ai:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        .result-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1><i class="fas fa-robot"></i> AI Hiring Assistant</h1>
+                    <p class="text-muted">Autonomous AI-powered hiring decisions and insights</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('candidates_dashboard') }}" class="btn btn-ai me-2">
+                        <i class="fas fa-users"></i> Candidates
+                    </a>
+                    <a href="{{ url_for('index') }}" class="btn btn-ai">
+                        <i class="fas fa-home"></i> Home
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="ai-feature">
+            <!-- Interview Analysis -->
+            <div class="ai-card">
+                <div class="feature-icon"><i class="fas fa-brain"></i></div>
+                <h3>Interview Analysis</h3>
+                <p>AI analyzes interview feedback and provides hiring recommendations</p>
+                <select class="form-select mb-3" id="interview-candidate">
+                    <option value="">Select Candidate</option>
+                    {% for candidate in candidates %}
+                    <option value="{{ candidate.id }}">{{ candidate.name }} - {{ candidate.position }}</option>
+                    {% endfor %}
+                </select>
+                <textarea class="form-control mb-3" id="interview-notes" rows="3" placeholder="Enter interview notes..."></textarea>
+                <button class="btn btn-ai" onclick="analyzeInterview()">
+                    <i class="fas fa-magic"></i> Analyze Interview
+                </button>
+                <div class="loading" id="interview-loading"><div class="spinner"></div><p>Analyzing...</p></div>
+                <div class="result-box" id="interview-result"></div>
+            </div>
+
+            <!-- Salary Recommendation -->
+            <div class="ai-card">
+                <div class="feature-icon"><i class="fas fa-dollar-sign"></i></div>
+                <h3>Salary Recommendation</h3>
+                <p>AI-powered salary suggestions based on candidate profile</p>
+                <select class="form-select mb-3" id="salary-candidate">
+                    <option value="">Select Candidate</option>
+                    {% for candidate in candidates %}
+                    <option value="{{ candidate.id }}">{{ candidate.name }} - {{ candidate.position }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" class="form-control mb-3" id="salary-location" placeholder="Location (e.g., US, UK, India)" value="US">
+                <button class="btn btn-ai" onclick="suggestSalary()">
+                    <i class="fas fa-calculator"></i> Get Salary Range
+                </button>
+                <div class="loading" id="salary-loading"><div class="spinner"></div><p>Calculating...</p></div>
+                <div class="result-box" id="salary-result"></div>
+            </div>
+
+            <!-- Email Generator -->
+            <div class="ai-card">
+                <div class="feature-icon"><i class="fas fa-envelope"></i></div>
+                <h3>Email Generator</h3>
+                <p>Generate personalized emails for candidates</p>
+                <select class="form-select mb-3" id="email-candidate">
+                    <option value="">Select Candidate</option>
+                    {% for candidate in candidates %}
+                    <option value="{{ candidate.id }}">{{ candidate.name }}</option>
+                    {% endfor %}
+                </select>
+                <select class="form-control mb-3" id="email-type">
+                    <option value="follow_up">Follow Up</option>
+                    <option value="interview_invite">Interview Invitation</option>
+                    <option value="offer">Offer Letter</option>
+                    <option value="rejection">Rejection</option>
+                    <option value="status_update">Status Update</option>
+                </select>
+                <button class="btn btn-ai" onclick="generateEmail()">
+                    <i class="fas fa-paper-plane"></i> Generate Email
+                </button>
+                <div class="loading" id="email-loading"><div class="spinner"></div><p>Generating...</p></div>
+                <div class="result-box" id="email-result"></div>
+            </div>
+        </div>
+
+        <div class="ai-feature">
+            <!-- Candidate Comparison -->
+            <div class="ai-card">
+                <div class="feature-icon"><i class="fas fa-balance-scale"></i></div>
+                <h3>Candidate Comparison</h3>
+                <p>AI compares candidates and provides ranking</p>
+                <select class="form-select mb-3" id="compare-candidates" multiple size="5">
+                    {% for candidate in candidates %}
+                    <option value="{{ candidate.id }}">{{ candidate.name }} - Score: {{ candidate.match_score }}</option>
+                    {% endfor %}
+                </select>
+                <small class="text-muted">Hold Ctrl/Cmd to select multiple</small>
+                <input type="text" class="form-control my-3" id="compare-position" placeholder="Position">
+                <button class="btn btn-ai" onclick="compareCandidates()">
+                    <i class="fas fa-chart-bar"></i> Compare Candidates
+                </button>
+                <div class="loading" id="compare-loading"><div class="spinner"></div><p>Comparing...</p></div>
+                <div class="result-box" id="compare-result"></div>
+            </div>
+
+            <!-- Smart Matching -->
+            <div class="ai-card">
+                <div class="feature-icon"><i class="fas fa-search"></i></div>
+                <h3>Smart Candidate Matching</h3>
+                <p>Find best candidates for a new position</p>
+                <input type="text" class="form-control mb-3" id="match-position" placeholder="Position Title">
+                <textarea class="form-control mb-3" id="match-jd" rows="3" placeholder="Job Description"></textarea>
+                <button class="btn btn-ai" onclick="smartMatch()">
+                    <i class="fas fa-magic"></i> Find Best Matches
+                </button>
+                <div class="loading" id="match-loading"><div class="spinner"></div><p>Searching...</p></div>
+                <div class="result-box" id="match-result"></div>
+            </div>
+
+            <!-- Pipeline Analysis -->
+            <div class="ai-card">
+                <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                <h3>Pipeline Analysis</h3>
+                <p>AI analyzes your hiring pipeline and provides insights</p>
+                <div class="mb-3">
+                    <strong>Current Pipeline:</strong>
+                    <ul class="list-unstyled mt-2">
+                        {% for status, count in summary.items() %}
+                        <li><i class="fas fa-circle" style="color: #667eea; font-size: 0.5em;"></i> {{ status }}: {{ count }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <button class="btn btn-ai" onclick="analyzePipeline()">
+                    <i class="fas fa-analytics"></i> Analyze Pipeline
+                </button>
+                <div class="loading" id="pipeline-loading"><div class="spinner"></div><p>Analyzing...</p></div>
+                <div class="result-box" id="pipeline-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showLoading(id) {
+            document.getElementById(id + '-loading').style.display = 'block';
+            document.getElementById(id + '-result').style.display = 'none';
+        }
+
+        function hideLoading(id) {
+            document.getElementById(id + '-loading').style.display = 'none';
+        }
+
+        function showResult(id, content) {
+            document.getElementById(id + '-result').innerHTML = content;
+            document.getElementById(id + '-result').style.display = 'block';
+        }
+
+        async function analyzeInterview() {
+            const candidateId = document.getElementById('interview-candidate').value;
+            const notes = document.getElementById('interview-notes').value;
+            
+            if (!candidateId || !notes) {
+                alert('Please select a candidate and enter interview notes');
+                return;
+            }
+
+            showLoading('interview');
+            
+            const formData = new FormData();
+            formData.append('interview_notes', notes);
+
+            try {
+                const response = await fetch(`/ai/analyze_interview/${candidateId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const analysis = data.analysis;
+                    const html = `
+                        <h5><i class="fas fa-check-circle text-success"></i> ${analysis.overall_assessment}</h5>
+                        <p><strong>Recommendation:</strong> ${analysis.recommendation}</p>
+                        <p><strong>Confidence:</strong> ${analysis.confidence_score}%</p>
+                        <p><strong>Technical:</strong> ${analysis.technical_competency} | 
+                           <strong>Cultural Fit:</strong> ${analysis.cultural_fit} | 
+                           <strong>Communication:</strong> ${analysis.communication_skills}</p>
+                        <p><strong>Strengths:</strong> ${analysis.strengths.join(', ')}</p>
+                        <p><strong>Concerns:</strong> ${analysis.concerns.join(', ')}</p>
+                        <p><strong>Next Steps:</strong> ${analysis.next_steps}</p>
+                        <p><strong>Suggested Salary:</strong> ${analysis.suggested_salary_range}</p>
+                        <p><em>${analysis.key_insights}</em></p>
+                    `;
+                    showResult('interview', html);
+                } else {
+                    showResult('interview', `<p class="text-danger">Error: ${data.message}</p>`);
+                }
+            } catch (error) {
+                showResult('interview', `<p class="text-danger">Error: ${error.message}</p>`);
+            }
+            
+            hideLoading('interview');
+        }
+
+        async function suggestSalary() {
+            const candidateId = document.getElementById('salary-candidate').value;
+            const location = document.getElementById('salary-location').value;
+            
+            if (!candidateId) {
+                alert('Please select a candidate');
+                return;
+            }
+
+            showLoading('salary');
+
+            try {
+                const response = await fetch(`/ai/suggest_salary/${candidateId}?location=${location}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const salary = data.salary_data;
+                    const html = `
+                        <h5><i class="fas fa-money-bill-wave text-success"></i> Salary Recommendation</h5>
+                        <p><strong>Range:</strong> ${salary.currency} ${salary.min_salary.toLocaleString()} - ${salary.max_salary.toLocaleString()}</p>
+                        <p><strong>Recommended:</strong> ${salary.currency} ${salary.recommended_salary.toLocaleString()}</p>
+                        <p><strong>Market Comparison:</strong> ${salary.market_comparison}</p>
+                        <p><strong>Rationale:</strong> ${salary.rationale}</p>
+                        <p><strong>Key Factors:</strong> ${salary.factors.join(', ')}</p>
+                    `;
+                    showResult('salary', html);
+                } else {
+                    showResult('salary', `<p class="text-danger">Error: ${data.message}</p>`);
+                }
+            } catch (error) {
+                showResult('salary', `<p class="text-danger">Error: ${error.message}</p>`);
+            }
+            
+            hideLoading('salary');
+        }
+
+        async function generateEmail() {
+            const candidateId = document.getElementById('email-candidate').value;
+            const emailType = document.getElementById('email-type').value;
+            
+            if (!candidateId) {
+                alert('Please select a candidate');
+                return;
+            }
+
+            showLoading('email');
+            
+            const formData = new FormData();
+            formData.append('email_type', emailType);
+
+            try {
+                const response = await fetch(`/ai/generate_email/${candidateId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const html = `
+                        <h5><i class="fas fa-envelope-open text-primary"></i> Generated Email</h5>
+                        <div style="background: white; padding: 15px; border-radius: 5px; border: 1px solid #ddd;">
+                            ${data.email_body}
+                        </div>
+                        <button class="btn btn-sm btn-ai mt-2" onclick="copyToClipboard(this.previousElementSibling.innerHTML)">
+                            <i class="fas fa-copy"></i> Copy Email
+                        </button>
+                    `;
+                    showResult('email', html);
+                } else {
+                    showResult('email', `<p class="text-danger">Error: ${data.message}</p>`);
+                }
+            } catch (error) {
+                showResult('email', `<p class="text-danger">Error: ${error.message}</p>`);
+            }
+            
+            hideLoading('email');
+        }
+
+        async function compareCandidates() {
+            const select = document.getElementById('compare-candidates');
+            const candidateIds = Array.from(select.selectedOptions).map(opt => opt.value);
+            const position = document.getElementById('compare-position').value;
+            
+            if (candidateIds.length < 2) {
+                alert('Please select at least 2 candidates');
+                return;
+            }
+
+            showLoading('compare');
+
+            try {
+                const response = await fetch('/ai/compare_candidates', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({candidate_ids: candidateIds, position: position})
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const comp = data.comparison;
+                    const html = `
+                        <h5><i class="fas fa-trophy text-warning"></i> Comparison Results</h5>
+                        <p><strong>Recommended:</strong> ${comp.recommended_candidate}</p>
+                        <p><strong>Ranking:</strong> ${comp.ranking.join(' > ')}</p>
+                        <p><strong>Key Differentiators:</strong> ${comp.key_differentiators.join(', ')}</p>
+                        <p><strong>Decision Rationale:</strong> ${comp.decision_rationale}</p>
+                        <p><strong>Risk Assessment:</strong> ${comp.risk_assessment}</p>
+                    `;
+                    showResult('compare', html);
+                } else {
+                    showResult('compare', `<p class="text-danger">Error: ${data.message}</p>`);
+                }
+            } catch (error) {
+                showResult('compare', `<p class="text-danger">Error: ${error.message}</p>`);
+            }
+            
+            hideLoading('compare');
+        }
+
+        async function smartMatch() {
+            const position = document.getElementById('match-position').value;
+            const jd = document.getElementById('match-jd').value;
+            
+            if (!position || !jd) {
+                alert('Please enter position and job description');
+                return;
+            }
+
+            showLoading('match');
+            
+            const formData = new FormData();
+            formData.append('position', position);
+            formData.append('job_description', jd);
+            formData.append('limit', '5');
+
+            try {
+                const response = await fetch('/ai/smart_match', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    let html = '<h5><i class="fas fa-star text-warning"></i> Top Matches</h5>';
+                    data.matches.forEach((match, idx) => {
+                        html += `
+                            <div class="mb-3 p-2 border-bottom">
+                                <strong>${idx + 1}. ${match.name}</strong> (Score: ${match.match_score}/100)
+                                <p class="mb-1"><small>${match.match_rationale}</small></p>
+                                <p class="mb-1"><small><strong>Skills:</strong> ${match.transferable_skills.join(', ')}</small></p>
+                                <p class="mb-0"><small><strong>Gaps:</strong> ${match.gaps.join(', ')}</small></p>
+                            </div>
+                        `;
+                    });
+                    showResult('match', html);
+                } else {
+                    showResult('match', `<p class="text-danger">Error: ${data.message}</p>`);
+                }
+            } catch (error) {
+                showResult('match', `<p class="text-danger">Error: ${error.message}</p>`);
+            }
+            
+            hideLoading('match');
+        }
+
+        async function analyzePipeline() {
+            showLoading('pipeline');
+
+            try {
+                const response = await fetch('/ai/pipeline_analysis');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const analysis = data.analysis;
+                    const html = `
+                        <h5><i class="fas fa-heartbeat"></i> Pipeline Health: ${analysis.pipeline_health}</h5>
+                        <p><strong>Bottlenecks:</strong> ${analysis.bottlenecks.join(', ')}</p>
+                        <p><strong>Recommendations:</strong></p>
+                        <ul>${analysis.recommendations.map(r => '<li>' + r + '</li>').join('')}</ul>
+                        <p><strong>Conversion Insights:</strong> ${analysis.conversion_insights}</p>
+                        <p><strong>Time to Hire:</strong> ${analysis.time_to_hire_estimate}</p>
+                        <p><strong>Quality Assessment:</strong> ${analysis.quality_assessment}</p>
+                    `;
+                    showResult('pipeline', html);
+                } else {
+                    showResult('pipeline', `<p class="text-danger">Error: ${data.message}</p>`);
+                }
+            } catch (error) {
+                showResult('pipeline', `<p class="text-danger">Error: ${error.message}</p>`);
+            }
+            
+            hideLoading('pipeline');
+        }
+
+        function copyToClipboard(html) {
+            const text = html.replace(/<[^>]*>/g, '');
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Email copied to clipboard!');
+            });
+        }
+    </script>
+</body>
+</html>

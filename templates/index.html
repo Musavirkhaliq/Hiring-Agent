@@ -1,0 +1,826 @@
+{% extends "base.html" %} {% block title %}Screen Resumes - AI Hiring Platform{%
+endblock %} {% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+<style>
+  .hero-section {
+    text-align: center;
+    padding: 3rem 0;
+    margin-bottom: 2rem;
+  }
+
+  .hero-title {
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff, #e0e7ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1.25rem;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 2rem;
+  }
+
+  .step-indicator {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    position: relative;
+  }
+
+  .step-indicator::before {
+    content: "";
+    position: absolute;
+    top: 20px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+
+  .step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.5rem;
+    font-weight: 700;
+    transition: all 0.3s;
+  }
+
+  .step.active .step-circle {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+  }
+
+  .step.completed .step-circle {
+    background: var(--success);
+    border-color: var(--success);
+    color: white;
+  }
+
+  .step-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--dark);
+  }
+
+  .upload-zone {
+    border: 3px dashed var(--border);
+    border-radius: 16px;
+    padding: 3rem;
+    text-align: center;
+    transition: all 0.3s;
+    cursor: pointer;
+    background: var(--light);
+    position: relative;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--primary);
+    background: rgba(99, 102, 241, 0.05);
+    transform: translateY(-2px);
+  }
+
+  .upload-zone.dragover {
+    border-color: var(--primary);
+    background: rgba(99, 102, 241, 0.15);
+    border-style: solid;
+  }
+
+  .upload-icon {
+    font-size: 4rem;
+    color: var(--primary);
+    margin-bottom: 1rem;
+    transition: all 0.3s;
+  }
+
+  .upload-zone:hover .upload-icon {
+    transform: scale(1.1);
+  }
+
+  .file-list {
+    margin-top: 1.5rem;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 0.75rem;
+    transition: all 0.3s;
+  }
+
+  .file-item:hover {
+    border-color: var(--primary);
+    transform: translateX(5px);
+  }
+
+  .file-item span {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 500;
+  }
+
+  .file-item i.fa-times {
+    color: var(--danger);
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 50%;
+    transition: all 0.3s;
+  }
+
+  .file-item i.fa-times:hover {
+    background: rgba(239, 68, 68, 0.1);
+    transform: scale(1.2);
+  }
+
+  .weight-slider {
+    margin-bottom: 1.5rem;
+  }
+
+  .weight-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .weight-value {
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 5px;
+    background: var(--border);
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    cursor: pointer;
+    border: none;
+  }
+
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .loading-content {
+    text-align: center;
+    color: white;
+  }
+
+  .spinner {
+    width: 60px;
+    height: 60px;
+    border: 5px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1rem;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="hero-section">
+  <h1 class="hero-title">
+    <i class="fas fa-brain"></i>
+    Screen Resumes with AI
+  </h1>
+  <p class="hero-subtitle">
+    Upload resumes and let AI rank candidates based on your job requirements
+  </p>
+</div>
+
+<div class="card">
+  <!-- Step Indicator -->
+  <div class="step-indicator">
+    <div class="step active" id="step-1">
+      <div class="step-circle">1</div>
+      <div class="step-label">Job Details</div>
+    </div>
+    <div class="step" id="step-2">
+      <div class="step-circle">2</div>
+      <div class="step-label">Upload Resumes</div>
+    </div>
+    <div class="step" id="step-3">
+      <div class="step-circle">3</div>
+      <div class="step-label">Configure</div>
+    </div>
+    <div class="step" id="step-4">
+      <div class="step-circle">4</div>
+      <div class="step-label">Review</div>
+    </div>
+  </div>
+
+  <!-- Multi-Step Form -->
+  <form
+    action="{{ url_for('rank_resumes') }}"
+    method="post"
+    enctype="multipart/form-data"
+    id="screening-form"
+  >
+    <!-- Step 1: Job Details -->
+    <div class="form-step" id="form-step-1">
+      <div class="form-group">
+        <label class="form-label" for="position">
+          <i class="fas fa-briefcase"></i>
+          Position/Job Title
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          id="position"
+          name="position"
+          placeholder="e.g., Senior Software Engineer, Data Scientist, Product Manager"
+          value="Software Engineer"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="job_description">
+          <i class="fas fa-file-alt"></i>
+          Job Description & Requirements
+        </label>
+        <textarea
+          class="form-control"
+          id="job_description"
+          name="job_description"
+          rows="8"
+          placeholder="Paste the detailed job description, key skills, experience requirements, and responsibilities here..."
+          required
+        ></textarea>
+        <small class="text-muted">
+          <i class="fas fa-info-circle"></i> Provide as much detail as possible
+          for accurate ranking.
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="question_type">
+          <i class="fas fa-question-circle"></i>
+          Interview Question Type
+        </label>
+        <select
+          class="form-control"
+          id="question_type"
+          name="question_type"
+          required
+        >
+          <option value="mixed" selected>Mixed (Technical + Behavioral)</option>
+          <option value="technical">Technical Only</option>
+          <option value="behavioral">Behavioral Only</option>
+          <option value="coding">Coding/Programming</option>
+          <option value="situational">Situational/Scenario-Based</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary" onclick="nextStep(2)">
+        Next: Upload Resumes <i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- Step 2: Upload Resumes -->
+    <div class="form-step" id="form-step-2" style="display: none">
+      <div class="form-group">
+        <label class="form-label">
+          <i class="fas fa-cloud-upload-alt"></i>
+          Upload Resumes (PDF files only)
+        </label>
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">
+            <i class="fas fa-cloud-upload-alt"></i>
+          </div>
+          <h4>Drag & Drop PDF Resumes Here</h4>
+          <p>or click to browse files</p>
+        </div>
+        <input
+          type="file"
+          class="d-none"
+          id="resumes"
+          name="resumes"
+          accept=".pdf"
+          multiple
+          required
+        />
+        <div class="file-list" id="file-list">
+          <p style="color: #64748b; text-align: center; padding: 1rem">
+            No files selected yet
+          </p>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline" onclick="prevStep(1)">
+          <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <button type="button" class="btn btn-primary" onclick="nextStep(3)">
+          Next: Configure Weights <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Configure Weights -->
+    <div class="form-step" id="form-step-3" style="display: none">
+      <div class="form-group">
+        <label class="form-label">
+          <i class="fas fa-sliders-h"></i>
+          Evaluation Criteria Weights (Total:
+          <span id="total-weight" class="weight-value">100</span>%)
+        </label>
+        <small class="text-muted d-block mb-3">
+          <i class="fas fa-info-circle"></i> Adjust the importance of each
+          criterion. Total must equal 100%.
+        </small>
+
+        <div class="weight-slider">
+          <div class="weight-header">
+            <label for="weight_skills">Skills</label>
+            <span class="weight-value"><span id="val_skills">30</span>%</span>
+          </div>
+          <input
+            type="range"
+            id="weight_skills"
+            name="weight_skills"
+            min="0"
+            max="100"
+            value="30"
+            oninput="updateWeight('skills', this.value)"
+          />
+        </div>
+
+        <div class="weight-slider">
+          <div class="weight-header">
+            <label for="weight_education">Education</label>
+            <span class="weight-value"
+              ><span id="val_education">20</span>%</span
+            >
+          </div>
+          <input
+            type="range"
+            id="weight_education"
+            name="weight_education"
+            min="0"
+            max="100"
+            value="20"
+            oninput="updateWeight('education', this.value)"
+          />
+        </div>
+
+        <div class="weight-slider">
+          <div class="weight-header">
+            <label for="weight_experience">Experience</label>
+            <span class="weight-value"
+              ><span id="val_experience">20</span>%</span
+            >
+          </div>
+          <input
+            type="range"
+            id="weight_experience"
+            name="weight_experience"
+            min="0"
+            max="100"
+            value="20"
+            oninput="updateWeight('experience', this.value)"
+          />
+        </div>
+
+        <div class="weight-slider">
+          <div class="weight-header">
+            <label for="weight_achievements">Achievements</label>
+            <span class="weight-value"
+              ><span id="val_achievements">15</span>%</span
+            >
+          </div>
+          <input
+            type="range"
+            id="weight_achievements"
+            name="weight_achievements"
+            min="0"
+            max="100"
+            value="15"
+            oninput="updateWeight('achievements', this.value)"
+          />
+        </div>
+
+        <div class="weight-slider">
+          <div class="weight-header">
+            <label for="weight_certifications">Certifications</label>
+            <span class="weight-value"
+              ><span id="val_certifications">10</span>%</span
+            >
+          </div>
+          <input
+            type="range"
+            id="weight_certifications"
+            name="weight_certifications"
+            min="0"
+            max="100"
+            value="10"
+            oninput="updateWeight('certifications', this.value)"
+          />
+        </div>
+
+        <div class="weight-slider">
+          <div class="weight-header">
+            <label for="weight_cultural_fit">Cultural Fit</label>
+            <span class="weight-value"
+              ><span id="val_cultural_fit">5</span>%</span
+            >
+          </div>
+          <input
+            type="range"
+            id="weight_cultural_fit"
+            name="weight_cultural_fit"
+            min="0"
+            max="100"
+            value="5"
+            oninput="updateWeight('cultural_fit', this.value)"
+          />
+        </div>
+
+        <div
+          id="weight-warning"
+          class="alert alert-warning"
+          style="display: none"
+        >
+          <i class="fas fa-exclamation-triangle"></i>
+          <span id="weight-warning-text"></span>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline" onclick="prevStep(2)">
+          <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <button type="button" class="btn btn-primary" onclick="nextStep(4)">
+          Next: Review & Submit <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 4: Review & Submit -->
+    <div class="form-step" id="form-step-4" style="display: none">
+      <h3 class="mb-4">
+        <i class="fas fa-check-circle"></i> Review Your Submission
+      </h3>
+
+      <div class="card mb-3" style="background: var(--light)">
+        <h5><i class="fas fa-briefcase"></i> Position</h5>
+        <p id="review-position" class="mb-0"></p>
+      </div>
+
+      <div class="card mb-3" style="background: var(--light)">
+        <h5><i class="fas fa-file-alt"></i> Job Description</h5>
+        <p id="review-jd" class="mb-0" style="white-space: pre-wrap"></p>
+      </div>
+
+      <div class="card mb-3" style="background: var(--light)">
+        <h5><i class="fas fa-file-pdf"></i> Resumes</h5>
+        <p id="review-files" class="mb-0"></p>
+      </div>
+
+      <div class="card mb-3" style="background: var(--light)">
+        <h5><i class="fas fa-sliders-h"></i> Evaluation Weights</h5>
+        <div id="review-weights"></div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline" onclick="prevStep(3)">
+          <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <button type="submit" class="btn btn-success">
+          <i class="fas fa-magic"></i> Rank Resumes with AI
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-content">
+    <div class="spinner"></div>
+    <h3>Analyzing Resumes...</h3>
+    <p>AI is evaluating candidates. This may take a moment.</p>
+  </div>
+</div>
+
+{% endblock %} {% block extra_js %}
+<script>
+  let currentStep = 1;
+  let selectedFiles = [];
+
+  // Step Navigation
+  function nextStep(step) {
+    console.log("nextStep called, going to step:", step);
+    console.log("Current step:", currentStep);
+
+    if (validateStep(currentStep)) {
+      console.log("Validation passed");
+      document.getElementById(`form-step-${currentStep}`).style.display =
+        "none";
+      document.getElementById(`step-${currentStep}`).classList.remove("active");
+      document.getElementById(`step-${currentStep}`).classList.add("completed");
+
+      currentStep = step;
+      document.getElementById(`form-step-${step}`).style.display = "block";
+      document.getElementById(`step-${step}`).classList.add("active");
+
+      if (step === 4) {
+        populateReview();
+      }
+
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      console.log("Validation failed");
+    }
+  }
+
+  function prevStep(step) {
+    document.getElementById(`form-step-${currentStep}`).style.display = "none";
+    document.getElementById(`step-${currentStep}`).classList.remove("active");
+
+    currentStep = step;
+    document.getElementById(`form-step-${step}`).style.display = "block";
+    document.getElementById(`step-${step}`).classList.add("active");
+    document.getElementById(`step-${step}`).classList.remove("completed");
+  }
+
+  function validateStep(step) {
+    if (step === 1) {
+      const position = document.getElementById("position").value;
+      const jd = document.getElementById("job_description").value;
+      if (!position || !jd) {
+        alert("Please fill in all required fields");
+        return false;
+      }
+    } else if (step === 2) {
+      if (selectedFiles.length === 0) {
+        alert("Please upload at least one resume");
+        return false;
+      }
+    } else if (step === 3) {
+      const total = calculateTotalWeight();
+      if (total !== 100) {
+        alert("Weights must total 100%");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // File Upload
+  const uploadZone = document.getElementById("upload-zone");
+  const fileInput = document.getElementById("resumes");
+  const fileList = document.getElementById("file-list");
+
+  uploadZone.addEventListener("click", () => fileInput.click());
+
+  uploadZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    uploadZone.classList.add("dragover");
+  });
+
+  uploadZone.addEventListener("dragleave", () => {
+    uploadZone.classList.remove("dragover");
+  });
+
+  uploadZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove("dragover");
+    handleFiles(e.dataTransfer.files);
+  });
+
+  fileInput.addEventListener("change", (e) => {
+    handleFiles(e.target.files);
+  });
+
+  function handleFiles(files) {
+    console.log("handleFiles called with", files.length, "files");
+
+    // Filter PDF files by MIME type OR file extension
+    const pdfFiles = Array.from(files).filter((f) => {
+      const isPdfMime = f.type === "application/pdf";
+      const isPdfExt = f.name.toLowerCase().endsWith(".pdf");
+      console.log(
+        "File:",
+        f.name,
+        "Type:",
+        f.type,
+        "isPdfMime:",
+        isPdfMime,
+        "isPdfExt:",
+        isPdfExt
+      );
+      return isPdfMime || isPdfExt;
+    });
+
+    console.log("Filtered PDF files:", pdfFiles.length);
+
+    if (pdfFiles.length === 0) {
+      alert(
+        "Please select PDF files only. Selected files were not recognized as PDFs."
+      );
+      return;
+    }
+
+    if (pdfFiles.length < files.length) {
+      const skipped = files.length - pdfFiles.length;
+      alert(
+        `${skipped} non-PDF file(s) were skipped. Only PDF files are accepted.`
+      );
+    }
+
+    // Add to existing files
+    selectedFiles = [...selectedFiles, ...pdfFiles];
+
+    // Update file input
+    const dt = new DataTransfer();
+    selectedFiles.forEach((file) => dt.items.add(file));
+    fileInput.files = dt.files;
+
+    renderFileList();
+  }
+
+  function renderFileList() {
+    if (selectedFiles.length === 0) {
+      fileList.innerHTML =
+        '<p style="color: #64748b; text-align: center; padding: 1rem;">No files selected yet</p>';
+      return;
+    }
+
+    const totalSize = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+    const totalSizeMB = (totalSize / (1024 * 1024)).toFixed(2);
+
+    fileList.innerHTML = `
+            <div style="background: #d1fae5; color: #065f46; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-check-circle"></i>
+                <span><strong>${
+                  selectedFiles.length
+                }</strong> file(s) selected (${totalSizeMB} MB total)</span>
+            </div>
+            ${selectedFiles
+              .map(
+                (file, idx) => `
+                <div class="file-item">
+                    <span><i class="fas fa-file-pdf" style="color: #ef4444;"></i> ${
+                      file.name
+                    } <small style="color: #64748b;">(${(
+                  file.size / 1024
+                ).toFixed(1)} KB)</small></span>
+                    <i class="fas fa-times" style="cursor: pointer; color: #ef4444;" onclick="removeFile(${idx})"></i>
+                </div>
+            `
+              )
+              .join("")}
+        `;
+  }
+
+  function removeFile(idx) {
+    selectedFiles.splice(idx, 1);
+
+    // Update file input
+    const dt = new DataTransfer();
+    selectedFiles.forEach((file) => dt.items.add(file));
+    fileInput.files = dt.files;
+
+    renderFileList();
+  }
+
+  // Weight Management
+  function updateWeight(criterion, value) {
+    document.getElementById("val_" + criterion).textContent = value;
+    calculateTotalWeight();
+  }
+
+  function calculateTotalWeight() {
+    const criteria = [
+      "skills",
+      "education",
+      "experience",
+      "achievements",
+      "certifications",
+      "cultural_fit",
+    ];
+    let total = 0;
+
+    criteria.forEach((criterion) => {
+      const value = parseInt(
+        document.getElementById("weight_" + criterion).value
+      );
+      total += value;
+    });
+
+    document.getElementById("total-weight").textContent = total;
+
+    const warning = document.getElementById("weight-warning");
+    const warningText = document.getElementById("weight-warning-text");
+
+    if (total !== 100) {
+      warning.style.display = "block";
+      warningText.textContent = `Total is ${total}%. Please adjust to equal 100% for accurate scoring.`;
+    } else {
+      warning.style.display = "none";
+    }
+
+    return total;
+  }
+
+  // Review Population
+  function populateReview() {
+    document.getElementById("review-position").textContent =
+      document.getElementById("position").value;
+    document.getElementById("review-jd").textContent =
+      document.getElementById("job_description").value;
+    document.getElementById(
+      "review-files"
+    ).textContent = `${selectedFiles.length} resume(s) uploaded`;
+
+    const criteria = [
+      "skills",
+      "education",
+      "experience",
+      "achievements",
+      "certifications",
+      "cultural_fit",
+    ];
+    const weightsHtml = criteria
+      .map((c) => {
+        const value = document.getElementById("weight_" + c).value;
+        const label = c.charAt(0).toUpperCase() + c.slice(1).replace("_", " ");
+        return `<div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>${label}:</span>
+                <strong>${value}%</strong>
+            </div>`;
+      })
+      .join("");
+    document.getElementById("review-weights").innerHTML = weightsHtml;
+  }
+
+  // Form Submission
+  document
+    .getElementById("screening-form")
+    .addEventListener("submit", function (e) {
+      document.getElementById("loading-overlay").style.display = "flex";
+    });
+
+  // Initialize
+  document.addEventListener("DOMContentLoaded", calculateTotalWeight);
+</script>
+{% endblock %}

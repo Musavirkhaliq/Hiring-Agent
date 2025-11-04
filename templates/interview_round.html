@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Rounds - {{ candidate.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container-custom {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .card-custom {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        .round-card {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #667eea;
+        }
+        .round-completed {
+            border-left-color: #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-custom">
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-video"></i> Interview Rounds</h2>
+                <a href="{{ url_for('hiring_manager_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="alert alert-info">
+                <h5 class="mb-2">{{ candidate.name }}</h5>
+                <p class="mb-0"><strong>Position:</strong> {{ candidate.position }} | <strong>Score:</strong> {{ candidate.match_score }}/100</p>
+            </div>
+
+            <!-- Existing Rounds -->
+            {% if candidate.interview_rounds %}
+            <div class="mb-4">
+                <h5><i class="fas fa-list"></i> Scheduled Rounds</h5>
+                {% for round in candidate.interview_rounds %}
+                <div class="round-card {% if round.completed %}round-completed{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">
+                                {{ round.round.replace('_', ' ').title() }}
+                                {% if round.completed %}
+                                <span class="badge bg-success">Completed</span>
+                                {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </h6>
+                            <p class="mb-1"><small><i class="fas fa-calendar"></i> {{ round.date }} at {{ round.time }}</small></p>
+                            <p class="mb-1"><small><i class="fas fa-users"></i> {{ round.interviewers|join(', ') }}</small></p>
+                            {% if round.completed %}
+                            <p class="mb-0"><small><i class="fas fa-star"></i> Rating: {{ round.rating }}/10</small></p>
+                            {% endif %}
+                        </div>
+                        {% if not round.completed %}
+                        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#completeModal{{ loop.index0 }}">
+                            <i class="fas fa-check"></i> Complete
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Complete Modal -->
+                <div class="modal fade" id="completeModal{{ loop.index0 }}">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Complete {{ round.round.replace('_', ' ').title() }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form method="POST">
+                                <input type="hidden" name="action" value="complete">
+                                <input type="hidden" name="round_index" value="{{ loop.index0 }}">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Interview Feedback</label>
+                                        <textarea class="form-control" name="feedback" rows="5" required></textarea>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Rating (1-10)</label>
+                                        <input type="number" class="form-control" name="rating" min="1" max="10" value="7" required>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-success">Save Feedback</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Schedule New Round -->
+            <div class="card-custom" style="background: #f9fafb;">
+                <h5 class="mb-3"><i class="fas fa-calendar-plus"></i> Schedule New Round</h5>
+                <form method="POST">
+                    <input type="hidden" name="action" value="schedule">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Interview Round</label>
+                        <select class="form-select" name="round_type" required>
+                            <option value="first_round">First Round (Technical + Behavioral)</option>
+                            <option value="second_round">Second Round (Team + Manager)</option>
+                            <option value="final_round">Final Round (Leadership + Culture)</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="text" class="form-control" name="date" placeholder="e.g., February 10, 2025" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Time</label>
+                            <input type="text" class="form-control" name="time" placeholder="e.g., 2:00 PM EST" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Meeting Link</label>
+                        <input type="url" class="form-control" name="link" placeholder="https://zoom.us/j/..." required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Interviewers (comma-separated)</label>
+                        <input type="text" class="form-control" name="interviewers" placeholder="e.g., Mike (Tech Lead), Lisa (Senior Dev)" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="send_email" value="yes" checked>
+                            <label class="form-check-label">
+                                Send invitation email to candidate
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-calendar-check"></i> Schedule Interview
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Interview Tips -->
+        <div class="card-custom">
+            <h5><i class="fas fa-lightbulb"></i> Interview Round Guidelines</h5>
+            <div class="row">
+                <div class="col-md-4">
+                    <h6>First Round</h6>
+                    <ul class="small">
+                        <li>Technical deep-dive</li>
+                        <li>System design</li>
+                        <li>Behavioral questions</li>
+                        <li>1-2 interviewers</li>
+                        <li>45-60 minutes</li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>Second Round</h6>
+                    <ul class="small">
+                        <li>Team collaboration</li>
+                        <li>Project experience</li>
+                        <li>Management style</li>
+                        <li>2-3 interviewers</li>
+                        <li>45-60 minutes</li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>Final Round</h6>
+                    <ul class="small">
+                        <li>Leadership alignment</li>
+                        <li>Career goals</li>
+                        <li>Culture fit</li>
+                        <li>Senior leadership</li>
+                        <li>30-45 minutes</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

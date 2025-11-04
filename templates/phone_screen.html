@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Screen - {{ candidate.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container-custom {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .card-custom {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        .btn-custom {
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-custom">
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-phone"></i> Phone Screen Management</h2>
+                <a href="{{ url_for('hiring_manager_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <!-- Candidate Info -->
+            <div class="alert alert-info">
+                <h5 class="mb-2">{{ candidate.name }}</h5>
+                <p class="mb-1"><strong>Position:</strong> {{ candidate.position }}</p>
+                <p class="mb-1"><strong>Email:</strong> {{ candidate.email }}</p>
+                <p class="mb-0"><strong>Match Score:</strong> {{ candidate.match_score }}/100</p>
+            </div>
+
+            <!-- Current Status -->
+            {% if candidate.phone_screen and candidate.phone_screen.date %}
+            <div class="alert alert-success">
+                <h6><i class="fas fa-check-circle"></i> Phone Screen Scheduled</h6>
+                <p class="mb-1"><strong>Date:</strong> {{ candidate.phone_screen.date }}</p>
+                <p class="mb-1"><strong>Time:</strong> {{ candidate.phone_screen.time }}</p>
+                <p class="mb-1"><strong>Screener:</strong> {{ candidate.phone_screen.screener }}</p>
+                <p class="mb-0"><strong>Duration:</strong> {{ candidate.phone_screen.duration }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-3" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button">
+                        <i class="fas fa-calendar-plus"></i> Schedule
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="complete-tab" data-bs-toggle="tab" data-bs-target="#complete" type="button">
+                        <i class="fas fa-check-circle"></i> Complete
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Schedule Tab -->
+                <div class="tab-pane fade show active" id="schedule" role="tabpanel">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="schedule">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="text" class="form-control" name="date" placeholder="e.g., January 30, 2025" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Time</label>
+                            <input type="text" class="form-control" name="time" placeholder="e.g., 2:00 PM EST" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Screener Name</label>
+                            <input type="text" class="form-control" name="screener" placeholder="e.g., Sarah (Recruiter)" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Duration</label>
+                            <select class="form-select" name="duration">
+                                <option value="15 minutes">15 minutes</option>
+                                <option value="30 minutes" selected>30 minutes</option>
+                                <option value="45 minutes">45 minutes</option>
+                                <option value="60 minutes">60 minutes</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="send_email" value="yes" id="sendEmail" checked>
+                                <label class="form-check-label" for="sendEmail">
+                                    Send invitation email to candidate
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-custom w-100">
+                            <i class="fas fa-calendar-check"></i> Schedule Phone Screen
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Complete Tab -->
+                <div class="tab-pane fade" id="complete" role="tabpanel">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="complete">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Screening Notes</label>
+                            <textarea class="form-control" name="notes" rows="5" placeholder="Enter your notes from the phone screen..." required></textarea>
+                            <small class="text-muted">Include: qualifications, salary expectations, availability, communication skills, interest level</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Outcome</label>
+                            <select class="form-select" name="outcome" id="outcomeSelect" required>
+                                <option value="">Select outcome...</option>
+                                <option value="Proceed to Assessment">Proceed to Assessment</option>
+                                <option value="Proceed to Interview">Proceed to Interview (skip assessment)</option>
+                                <option value="On Hold">On Hold</option>
+                                <option value="Reject">Reject</option>
+                            </select>
+                        </div>
+
+                        <div id="rejectionSection" style="display: none;">
+                            <div class="mb-3">
+                                <label class="form-label">Rejection Reason</label>
+                                <textarea class="form-control" name="rejection_reason" rows="3" placeholder="Why is this candidate being rejected?"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="send_rejection_email" value="yes" id="sendRejection">
+                                    <label class="form-check-label" for="sendRejection">
+                                        Send rejection email
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-custom w-100">
+                            <i class="fas fa-check"></i> Complete Phone Screen
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips Card -->
+        <div class="card-custom">
+            <h5><i class="fas fa-lightbulb"></i> Phone Screen Tips</h5>
+            <ul class="mb-0">
+                <li>Keep it brief (15-30 minutes)</li>
+                <li>Verify basic qualifications and experience</li>
+                <li>Discuss salary expectations early</li>
+                <li>Assess communication skills</li>
+                <li>Gauge genuine interest in the role</li>
+                <li>Explain next steps clearly</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('outcomeSelect').addEventListener('change', function() {
+            const rejectionSection = document.getElementById('rejectionSection');
+            if (this.value === 'Reject') {
+                rejectionSection.style.display = 'block';
+            } else {
+                rejectionSection.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

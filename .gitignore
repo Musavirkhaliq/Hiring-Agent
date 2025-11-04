@@ -1,0 +1,150 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+config.local.py
+
+# API Keys (IMPORTANT!)
+*.key
+secrets.json
+credentials.json
+.secrets/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+candidates_db.json
+candidates_db_backup_*.json
+
+# Uploads
+uploads/
+*.pdf
+resumes/
+temp_uploads/
+
+# Generated Files
+*.xlsx
+*.xls
+ranked_candidates*.xlsx
+offer_letters/
+*.docx
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# Flask
+instance/
+.webassets-cache
+flask_session/
+
+# Backup Files
+*.bak
+*.backup
+*_backup
+backup_*/
+
+# OS Files
+Thumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Temporary Files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Documentation Build
+docs/_build/
+site/
+
+# Package Manager
+node_modules/
+package-lock.json
+yarn.lock
+
+# Compiled Files
+*.pyc
+*.pyo
+*.pyd
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre
+.pyre/
+
+# pytype
+.pytype/
+
+# Cython
+cython_debug/
+
+# Project Specific
+# Uncomment if you want to ignore these
+# AI_FEATURES.md
+# HIRING_MANAGER_UI_GUIDE.md
+# UI_IMPROVEMENTS.md
+# *_FIX.md
